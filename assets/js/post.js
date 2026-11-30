@@ -5,6 +5,8 @@ import { mountLogFrame } from './viewer.js';
 import { dateRange } from './posts.js';
 import { keyFromPassword } from './lock.js';
 import { readPostContent } from './postfiles.js';
+import { youtubeEmbedUrl } from './bgm.js';
+import { sanitizeRich } from './richtext.js';
 
 applySiteChrome();
 
@@ -25,13 +27,14 @@ let current = null; // { post, content, tab }
 async function toDocument(post, html) {
   if (post.platform !== 'roll20') return html;
   if (roll20Css === null) roll20Css = (await fetchText('assets/css/roll20.css')) || '';
-  return buildRoll20Document(html, roll20Css, { dark: isDark() });
+  return buildRoll20Document(html, roll20Css, { dark: isDark(), sheetCss: current && current.content.extra.sheetCss });
 }
 
 function renderExtra(extra) {
   const box = $('extra');
   const parts = [];
-  if ((extra.text || '').trim()) parts.push(`<p class="note">${esc(extra.text)}</p>`);
+  if (extra.html) parts.push(`<div class="note rich">${sanitizeRich(extra.html)}</div>`);
+  else if ((extra.text || '').trim()) parts.push(`<p class="note">${esc(extra.text)}</p>`);
   if ((extra.images || []).length) {
     parts.push(`<div class="handouts">${extra.images.map((src, i) =>
       `<a href="#" data-img="${i}"><img src="${esc(src)}" alt="핸드아웃 ${i + 1}" loading="lazy"></a>`).join('')}</div>`);
@@ -46,6 +49,52 @@ function renderExtra(extra) {
   };
 }
 
+// BGM: 브라우저가 자동 재생을 막으므로 ▶ 를 눌렀을 때 반복 재생
+function renderBgm(bgm) {
+  const box = $('bgm');
+  const btn = $('bgm-play');
+  const vol = $('bgm-vol');
+  if (!bgm) { box.hidden = true; return; }
+  box.hidden = false;
+  let playing = false;
+  let audio = null;
+  let frame = null;
+  const yt = (func, args = []) => frame && frame.contentWindow
+    && frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
+  const setVol = () => {
+    if (audio) audio.volume = vol.value / 100;
+    yt('setVolume', [Number(vol.value)]);
+  };
+  const sync = () => { btn.textContent = playing ? '❚❚ BGM' : '▶ BGM'; };
+  btn.onclick = () => {
+    playing = !playing;
+    if (bgm.type === 'youtube') {
+      if (!frame) {
+        frame = document.createElement('iframe');
+        frame.className = 'bgm-frame';
+        frame.allow = 'autoplay';
+        frame.title = 'BGM';
+        frame.src = youtubeEmbedUrl(bgm.id);
+        frame.onload = () => setTimeout(setVol, 800);
+        box.appendChild(frame);
+      } else {
+        yt(playing ? 'playVideo' : 'pauseVideo');
+      }
+    } else {
+      if (!audio) {
+        audio = new Audio(bgm.src);
+        audio.loop = true;
+        setVol();
+      }
+      if (playing) audio.play().catch(() => { playing = false; sync(); });
+      else audio.pause();
+    }
+    sync();
+  };
+  vol.oninput = setVol;
+  sync();
+}
+
 async function showTab(i) {
   current.tab = i;
   $('tabs').querySelectorAll('button').forEach((b, j) => b.classList.toggle('on', i === j));
@@ -55,6 +104,7 @@ async function showTab(i) {
 async function show(post, content) {
   current = { post, content, tab: 0 };
   renderExtra(content.extra);
+  renderBgm(content.extra.bgm);
   const tabs = $('tabs');
   if (content.logs.length > 1) {
     tabs.hidden = false;
@@ -117,7 +167,7 @@ async function main() {
   $('unlock').hidden = false;
   $('unlock-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const btn = e.target.querySelector('button');
+    const btn = e.target.querySelector('button[type="submit"]');
     btn.disabled = true;
     $('unlock-error').textContent = '';
     try {

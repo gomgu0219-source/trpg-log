@@ -7,6 +7,8 @@ import { ccfoliaTabName } from './ccfolia.js';
 import { sortPosts, listCategories, listSystems, newPostId } from './posts.js';
 import { makeLock, keyFromAdmin } from './lock.js';
 import { buildPostFiles, readPostContent, staleFiles } from './postfiles.js';
+import { parseBgmLink } from './bgm.js';
+import { sanitizeRich, textToHtml } from './richtext.js';
 
 applySiteChrome();
 
@@ -20,6 +22,8 @@ let editing = null; // 수정 중인 글
 let editingContent = null; // 수정 중인 글의 현재 내용 {logs, extra} (못 읽으면 null)
 let editingKey = null; // 수정 중인 잠긴 글의 내용 키
 let images = []; // 편집 중인 핸드아웃 이미지(data URI)
+let bgm = null; // 편집 중인 BGM {type:'youtube',id} | {type:'audio',src,name?}
+const BGM_MAX = 25 * 1024 * 1024;
 let saveNote = '';
 let busy = false;
 
@@ -75,6 +79,40 @@ async function refresh() {
     </li>`).join('') : '<li>아직 글이 없습니다.</li>';
   $('cat-list').innerHTML = listCategories(posts).map((c) => `<option value="${esc(c)}">`).join('');
   $('sys-list').innerHTML = listSystems(posts).map((c) => `<option value="${esc(c)}">`).join('');
+  renderPicks();
+}
+
+// 쓰던 룰·분류를 버튼으로 띄워서 눌러서 고르기
+const PICKS = [['sys-pick', 'f-system', listSystems], ['cat-pick', 'f-category', listCategories]];
+
+function renderPicks() {
+  for (const [box, input, list] of PICKS) {
+    const cur = $(input).value.trim();
+    $(box).innerHTML = list(posts).map((v) =>
+      `<button type="button" data-val="${esc(v)}" class="${v === cur ? 'on' : ''}">${esc(v)}</button>`).join('');
+  }
+}
+
+for (const [box, input] of PICKS) {
+  $(box).addEventListener('click', (e) => {
+    const b = e.target.closest('[data-val]');
+    if (!b) return;
+    $(input).value = $(input).value.trim() === b.dataset.val ? '' : b.dataset.val;
+    renderPicks();
+  });
+  $(input).addEventListener('input', renderPicks);
+}
+
+function bgmLinkOf(b) {
+  if (!b) return '';
+  if (b.type === 'youtube') return `https://youtu.be/${b.id}`;
+  return b.src.startsWith('data:') ? '' : b.src;
+}
+
+function renderBgm() {
+  const fromFile = bgm && bgm.type === 'audio' && bgm.src.startsWith('data:');
+  $('bgm-state').textContent = fromFile ? `올린 파일: ${bgm.name || '오디오 파일'}` : '';
+  $('bgm-clear').hidden = !bgm && !$('f-bgm-link').value.trim();
 }
 
 function platform() {
@@ -118,7 +156,11 @@ async function openEditor(post) {
   editingContent = null;
   editingKey = null;
   images = [];
+  bgm = null;
   $('post-form').reset();
+  $('f-rich').innerHTML = '';
+  $('f-password').type = 'password';
+  document.querySelectorAll('[data-peek]').forEach((b) => { b.textContent = '보기'; });
   $('tab-names').innerHTML = '';
   status('');
   $('editor-title').textContent = post ? '글 수정' : '새 글';
@@ -136,6 +178,8 @@ async function openEditor(post) {
   syncPassword();
   syncPlatform();
   renderImages();
+  renderPicks();
+  renderBgm();
   $('editor').hidden = false;
   $('editor').scrollIntoView({ behavior: 'smooth' });
 
@@ -146,9 +190,14 @@ async function openEditor(post) {
       editingContent = await readPostContent({
         post, getText: (p) => gh.getText(p), contentKey: editingKey,
       });
-      $('f-text').value = editingContent.extra.text || '';
+      const ex = editingContent.extra;
+      $('f-rich').innerHTML = sanitizeRich(ex.html || textToHtml(ex.text));
+      $('f-sheet-css').value = ex.sheetCss || '';
       images = [...(editingContent.extra.images || [])];
+      bgm = editingContent.extra.bgm || null;
+      $('f-bgm-link').value = bgmLinkOf(bgm);
       renderImages();
+      renderBgm();
       status('');
     } catch {
       status('이 글은 다른 관리자 키로 잠겨 있어 내용을 불러오지 못했습니다. 제목 등은 바꿀 수 있고, 로그를 새로 올리면 내용을 바꿀 수 있습니다.');
@@ -169,6 +218,61 @@ $('f-images').addEventListener('change', async (e) => {
   for (const f of e.target.files) images.push(await readAsDataUrl(f));
   e.target.value = '';
   renderImages();
+});
+
+$('f-bgm-file').addEventListener('change', async (e) => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  if (f.size > BGM_MAX) {
+    status('오디오 파일이 너무 큽니다. 25MB 이하로 올려 주세요.');
+    return;
+  }
+  bgm = { type: 'audio', src: await readAsDataUrl(f), name: f.name };
+  $('f-bgm-link').value = '';
+  status('');
+  renderBgm();
+});
+
+$('f-bgm-link').addEventListener('input', renderBgm);
+
+// 본문 서식 도구
+let savedRange = null;
+const rich = $('f-rich');
+function keepSelection() {
+  const sel = window.getSelection();
+  if (sel.rangeCount && rich.contains(sel.anchorNode)) savedRange = sel.getRangeAt(0).cloneRange();
+}
+function format(cmd, value = null) {
+  rich.focus();
+  if (savedRange) {
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(savedRange);
+  }
+  document.execCommand('styleWithCSS', false, true);
+  document.execCommand(cmd, false, value);
+  keepSelection();
+}
+['keyup', 'mouseup', 'input', 'focus'].forEach((ev) => rich.addEventListener(ev, keepSelection));
+document.addEventListener('selectionchange', keepSelection);
+$('rte-bar').addEventListener('mousedown', (e) => {
+  if (e.target.closest('button')) e.preventDefault(); // 본문 선택이 풀리지 않게
+});
+$('rte-bar').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-cmd]');
+  if (b) format(b.dataset.cmd);
+});
+$('rte-bar').querySelectorAll('select[data-cmd]').forEach((sel) => sel.addEventListener('change', () => {
+  if (sel.value) format(sel.dataset.cmd, sel.value);
+  sel.value = '';
+}));
+$('rte-bar').querySelector('input[type="color"]').addEventListener('input', (e) => format('foreColor', e.target.value));
+
+$('bgm-clear').addEventListener('click', () => {
+  bgm = null;
+  $('f-bgm-link').value = '';
+  renderBgm();
 });
 
 $('img-list').addEventListener('click', (e) => {
@@ -226,13 +330,26 @@ async function save(e) {
     post.members = $('f-members').value.trim();
     if (newLogs) post.platform = platform();
 
-    const extra = { text: $('f-text').value, images };
+    const link = $('f-bgm-link').value.trim();
+    if (link) {
+      bgm = parseBgmLink(link);
+      if (!bgm) throw new Error('BGM 링크를 알아보지 못했습니다. 유튜브 링크나 mp3 같은 오디오 주소를 넣어 주세요.');
+    } else if (bgm && !bgm.src?.startsWith('data:')) {
+      bgm = null; // 링크 칸을 비우면 BGM 없음
+    }
+    const text = $('f-rich').innerText.trim() ? $('f-rich').innerText : '';
+    const html = text ? sanitizeRich($('f-rich').innerHTML) : '';
+    const sheetCss = (newLogs ? platform() : post.platform) === 'roll20' ? $('f-sheet-css').value.trim() : '';
+    const extra = { text, html, images, bgm, sheetCss };
     const mode = editing ? $('f-pw-mode').value : ($('f-password').value ? 'set' : 'remove');
     const newPassword = $('f-password').value;
     if (mode === 'set' && !newPassword) throw new Error('새 비밀번호를 입력해 주세요.');
 
-    const oldExtra = editingContent ? JSON.stringify(editingContent.extra) : null;
-    const extraChanged = !editing || JSON.stringify({ text: extra.text, images: extra.images }) !== oldExtra;
+    const norm = (x) => JSON.stringify({ html: x.html || '', images: x.images || [], bgm: x.bgm || null, sheetCss: x.sheetCss || '' });
+    if (editingContent && !editingContent.extra.html && editingContent.extra.text) {
+      editingContent.extra.html = sanitizeRich(textToHtml(editingContent.extra.text)); // 예전 글: 비교용
+    }
+    const extraChanged = !editing || !editingContent || norm(extra) !== norm(editingContent.extra);
     const contentChanged = !editing || newLogs || extraChanged || mode !== 'keep';
 
     const files = [];
