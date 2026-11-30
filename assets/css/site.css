@@ -182,6 +182,19 @@ html[data-theme="dark"] { background: #14263f; }
 }
 @media (prefers-reduced-motion: reduce) { .gomgu.boing { animation-duration: 0.3s; } }
 
+/* 맨 위로 / 맨 아래로 */
+.scroll-btns {
+  position: fixed; right: 14px; bottom: 16px; z-index: 9;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.scroll-btns button {
+  width: 34px; height: 34px; border-radius: 50%; padding: 0; cursor: pointer;
+  border: 1px solid var(--line); background: var(--card); color: var(--ink-2);
+  font-size: 12px; opacity: 0.75; backdrop-filter: blur(8px);
+  box-shadow: 0 6px 16px -10px rgba(0, 0, 0, 0.4);
+}
+.scroll-btns button:hover { opacity: 1; }
+
 /* 비밀번호 보기 */
 .pw-field { display: flex; gap: 8px; align-items: center; }
 .pw-field input { flex: 1; }
