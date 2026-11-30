@@ -9,11 +9,22 @@ export function mountLogFrame(container, docHtml) {
   frame.setAttribute('title', '세션 로그');
   frame.srcdoc = docHtml;
 
+  // 내용의 실제 끝까지만 높이를 맞춤. scrollHeight 는 iframe 높이보다 작아지지 않아서
+  // 한 번 커지면(글씨 크기 변경 등) 아래에 빈 공간이 남으므로 쓰지 않는다.
   const fit = () => {
     const doc = frame.contentDocument;
-    if (!doc || !doc.documentElement) return;
-    const h = Math.max(doc.documentElement.scrollHeight, doc.body ? doc.body.scrollHeight : 0);
-    frame.style.height = `${h}px`;
+    const win = doc && doc.defaultView;
+    if (!doc || !doc.body || !win) return;
+    const px = (el, prop) => parseFloat(win.getComputedStyle(el)[prop]) || 0;
+    let bottom = 0;
+    for (const el of doc.body.children) {
+      const r = el.getBoundingClientRect();
+      if (r.height || r.width) bottom = Math.max(bottom, r.bottom + px(el, 'marginBottom'));
+    }
+    const h = bottom
+      ? Math.ceil(bottom + px(doc.body, 'paddingBottom') + px(doc.body, 'marginBottom') + px(doc.documentElement, 'paddingBottom'))
+      : doc.documentElement.scrollHeight;
+    if (frame.style.height !== `${h}px`) frame.style.height = `${h}px`;
   };
 
   frame.addEventListener('load', () => {
