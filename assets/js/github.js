@@ -1,0 +1,87 @@
+// GitHub REST API 클라이언트 (Git Data API 로 여러 파일을 한 커밋에 저장).
+import { utf8ToBase64 } from './crypto.js';
+
+const API = 'https://api.github.com';
+
+export class GitHubClient {
+  constructor({ owner, repo, branch = 'main', token, fetchImpl }) {
+    this.owner = owner;
+    this.repo = repo;
+    this.branch = branch;
+    this.token = token;
+    this.fetch = fetchImpl || ((...a) => fetch(...a));
+  }
+
+  async req(method, path, body, accept = 'application/vnd.github+json') {
+    const res = await this.fetch(`${API}${path}`, {
+      method,
+      headers: {
+        Accept: accept,
+        Authorization: `Bearer ${this.token}`,
+        'X-GitHub-Api-Version': '2022-11-28',
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    return res;
+  }
+
+  async json(method, path, body) {
+    const res = await this.req(method, path, body);
+    if (!res.ok) {
+      const msg = await res.text().catch(() => '');
+      throw new Error(`GitHub ${method} ${path} 실패 (${res.status}) ${msg.slice(0, 200)}`);
+    }
+    return res.json();
+  }
+
+  get base() {
+    return `/repos/${this.owner}/${this.repo}`;
+  }
+
+  async verify() {
+    try {
+      const res = await this.req('GET', this.base);
+      if (!res.ok) return false;
+      const data = await res.json();
+      return Boolean(data.permissions && data.permissions.push);
+    } catch {
+      return false;
+    }
+  }
+
+  async getText(path) {
+    const enc = path.split('/').map(encodeURIComponent).join('/');
+    const res = await this.req(
+      'GET', `${this.base}/contents/${enc}?ref=${encodeURIComponent(this.branch)}`,
+      undefined, 'application/vnd.github.raw+json',
+    );
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`GitHub 파일 읽기 실패 (${res.status})`);
+    return res.text();
+  }
+
+  // files: [{path, text} | {path, base64}], deletions: [path]
+  async commit({ files = [], deletions = [], message }) {
+    const ref = await this.json('GET', `${this.base}/git/ref/heads/${this.branch}`);
+    const parent = ref.object.sha;
+    const parentCommit = await this.json('GET', `${this.base}/git/commits/${parent}`);
+    const tree = [];
+    for (const f of files) {
+      const content = f.base64 !== undefined ? f.base64 : utf8ToBase64(f.text);
+      const blob = await this.json('POST', `${this.base}/git/blobs`, { content, encoding: 'base64' });
+      tree.push({ path: f.path, mode: '100644', type: 'blob', sha: blob.sha });
+    }
+    for (const path of deletions) {
+      tree.push({ path, mode: '100644', type: 'blob', sha: null });
+    }
+    const newTree = await this.json('POST', `${this.base}/git/trees`, {
+      base_tree: parentCommit.tree.sha, tree,
+    });
+    const newCommit = await this.json('POST', `${this.base}/git/commits`, {
+      message, tree: newTree.sha, parents: [parent],
+    });
+    await this.json('PATCH', `${this.base}/git/refs/heads/${this.branch}`, { sha: newCommit.sha });
+    return newCommit.sha;
+  }
+}
