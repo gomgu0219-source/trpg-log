@@ -144,6 +144,58 @@ html, body {
   color: #b31515;
 }
 
+/* 굴림 결과가 화면 폭에 맞게 줄바꿈·정렬 */
+.message.rollresult .formula,
+.message.rollresult .formattedformula,
+.message.rollresult .dicegrouping,
+.message.rollresult .dicon,
+.message.rollresult .didroll {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+.message.rollresult .formula { margin: 2px 4px 2px 0; }
+.message.rollresult .backing { display: none; }
+.message.rollresult .didroll { font-weight: bold; }
+.message.rollresult strong { margin: 0 4px; vertical-align: middle; }
+.message .clear { clear: both; }
+.message :not(.avatar) > img { max-width: 100%; height: auto; }
+[class*="sheet-rolltemplate"] {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 4px 0;
+}
+[class*="sheet-rolltemplate"] table,
+[class*="sheet-rolltemplate"] img { max-width: 100%; }
+
+/* 롤20 기본 굴림 템플릿 (&{template:default}) */
+.sheet-rolltemplate-default table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid #d1d1d1;
+  background: #ffffff;
+  color: #404040;
+}
+.sheet-rolltemplate-default caption {
+  padding: 5px 8px;
+  background: #6c4a9e;
+  color: #ffffff;
+  font-weight: bold;
+  text-align: left;
+}
+.sheet-rolltemplate-default td { padding: 4px 8px; vertical-align: top; overflow-wrap: anywhere; }
+.sheet-rolltemplate-default td:first-child { font-weight: bold; white-space: nowrap; }
+.sheet-rolltemplate-default tr:nth-child(even) { background: #f4f4f4; }
+
+/* 좁은 화면(모바일) */
+@media (max-width: 520px) {
+  html, body { overflow-x: hidden; }
+  .textchatcontainer .content { padding: 0 3%; }
+  .message { padding-left: 40px; padding-right: 6px; }
+}
+
 /* 밤 모드 */
 body.dark,
 html:has(body.dark) {
@@ -159,3 +211,5 @@ body.dark .message.desc {
 
 body.dark .message.whisper { background: #232a40; }
 body.dark .message .tstamp { color: #7d929a; }
+body.dark .sheet-rolltemplate-default table { background: #1f3038; color: #d5e2e6; border-color: #2c4148; }
+body.dark .sheet-rolltemplate-default tr:nth-child(even) { background: #24363f; }
