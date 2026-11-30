@@ -5,10 +5,14 @@ const DROP = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'LINK', 'M
 const STYLES = ['color', 'font-family', 'font-size', 'text-align', 'font-weight', 'font-style', 'text-decoration', 'text-decoration-line'];
 const SAFE_VALUE = /^[#\w\s,.'"%()-]+$/;
 
+// 글씨 크기 이름은 보는 사람 글씨 크기 설정을 따라가도록 em 으로 바꿈
+const SIZE_WORDS = { 'xx-small': '0.6em', 'x-small': '0.75em', small: '0.875em', medium: '1em', large: '1.2em', 'x-large': '1.5em', 'xx-large': '2em', 'xxx-large': '3em' };
+
 function cleanStyle(el) {
   const out = [];
   for (const prop of STYLES) {
-    const v = el.style.getPropertyValue(prop);
+    let v = el.style.getPropertyValue(prop);
+    if (prop === 'font-size' && SIZE_WORDS[v]) v = SIZE_WORDS[v];
     if (v && SAFE_VALUE.test(v) && !/url\s*\(|expression/i.test(v)) out.push(`${prop}: ${v}`);
   }
   return out.join('; ');

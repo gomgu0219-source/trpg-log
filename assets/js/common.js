@@ -16,7 +16,32 @@ export const READER_FONTS = [
   ["'Gowun Dodum', sans-serif", '둥근'],
   ["'Nanum Pen Script', cursive", '손글씨'],
 ];
-export const READER_SIZES = [['0.9', '작게'], ['1', '보통'], ['1.12', '크게'], ['1.25', '아주 크게']];
+const SIZE_MIN = 0.7;
+const SIZE_MAX = 2;
+const SIZE_STEP = 0.1;
+
+export function readerSize() {
+  const v = parseFloat(get(SIZE_KEY));
+  return Number.isFinite(v) ? Math.min(SIZE_MAX, Math.max(SIZE_MIN, v)) : 1;
+}
+
+// 로그 안 글씨 크기: 화면을 키우지 않고 글자만 키워서 줄바꿈되게 함
+function scaleFrameText(doc, scale) {
+  const win = doc.defaultView;
+  if (!doc.body || !win) return;
+  const els = [doc.body, ...doc.body.querySelectorAll('*')];
+  if (scale === 1 && !doc.body.dataset.fs0) return; // 한 번도 안 바꿨으면 원래 그대로
+  for (const el of els) {
+    if (el.dataset.fs0 !== undefined) continue;
+    const cs = win.getComputedStyle(el);
+    el.dataset.fs0 = parseFloat(cs.fontSize) || '';
+    el.dataset.lh0 = cs.lineHeight.endsWith('px') ? parseFloat(cs.lineHeight) : '';
+  }
+  for (const el of els) {
+    if (el.dataset.fs0) el.style.setProperty('font-size', `${el.dataset.fs0 * scale}px`, 'important');
+    if (el.dataset.lh0) el.style.setProperty('line-height', `${el.dataset.lh0 * scale}px`, 'important');
+  }
+}
 const READER_LINES = [['', '보이기'], ['off', '없애기']];
 const READER_AVATARS = [['', '원래대로'], ['round', '원형'], ['square', '네모']];
 const get = (k) => store((s) => s.getItem(k)) || '';
@@ -52,16 +77,24 @@ export function applyFrameFont(doc) {
   el.textContent = css;
 }
 
+function applyFrameAll(doc) {
+  applyFrameFont(doc);
+  if (doc && doc.body) scaleFrameText(doc, readerSize());
+}
+export { applyFrameAll };
+
 function applyReader() {
   const root = document.documentElement;
   const font = readerFont();
   if (font) root.style.setProperty('--site-font', font);
   else root.style.removeProperty('--site-font');
-  root.style.setProperty('--reader-zoom', store((s) => s.getItem(SIZE_KEY)) || '1');
-  document.querySelectorAll('iframe.log-frame').forEach((f) => applyFrameFont(f.contentDocument));
+  root.style.setProperty('--fs', String(readerSize()));
+  document.querySelectorAll('iframe.log-frame').forEach((f) => applyFrameAll(f.contentDocument));
   const panel = document.querySelector('.reader-panel');
   if (panel) {
-    const cur = { font, size: get(SIZE_KEY) || '1', lines: get(LINE_KEY), avatar: get(AVATAR_KEY) };
+    const out = panel.querySelector('.size-step output');
+    if (out) out.textContent = `${Math.round(readerSize() * 100)}%`;
+    const cur = { font, lines: get(LINE_KEY), avatar: get(AVATAR_KEY) };
     for (const k of Object.keys(cur)) {
       panel.querySelectorAll(`[data-${k}]`).forEach((b) => b.classList.toggle('on', b.dataset[k] === cur[k]));
     }
@@ -79,7 +112,12 @@ function initReader() {
   panel.hidden = true;
   const row = (label, items, attr) => `<div class="reader-row"><span>${label}</span><div class="pick">${
     items.map(([v, n]) => `<button type="button" data-${attr}="${esc(v)}">${n}</button>`).join('')}</div></div>`;
-  panel.innerHTML = row('글꼴', READER_FONTS, 'font') + row('크기', READER_SIZES, 'size')
+  panel.innerHTML = row('글꼴', READER_FONTS, 'font')
+    + `<div class="reader-row"><span>크기</span><div class="size-step">
+        <button type="button" class="btn ghost" data-step="-1" aria-label="글씨 작게">−</button>
+        <output></output>
+        <button type="button" class="btn ghost" data-step="1" aria-label="글씨 크게">+</button>
+      </div></div>`
     + row('가름선', READER_LINES, 'lines') + row('인장', READER_AVATARS, 'avatar');
   btn.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -87,7 +125,13 @@ function initReader() {
   });
   panel.addEventListener('click', (e) => {
     e.stopPropagation();
-    const keys = { font: FONT_KEY, size: SIZE_KEY, lines: LINE_KEY, avatar: AVATAR_KEY };
+    const step = e.target.closest('[data-step]');
+    if (step) {
+      const next = Math.round((readerSize() + Number(step.dataset.step) * SIZE_STEP) * 10) / 10;
+      store((s) => s.setItem(SIZE_KEY, String(Math.min(SIZE_MAX, Math.max(SIZE_MIN, next)))));
+      applyReader();
+    }
+    const keys = { font: FONT_KEY, lines: LINE_KEY, avatar: AVATAR_KEY };
     for (const [k, storeKey] of Object.entries(keys)) {
       const b = e.target.closest(`[data-${k}]`);
       if (b) {

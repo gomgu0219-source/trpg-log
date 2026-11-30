@@ -1,4 +1,4 @@
-import { applyFrameFont } from './common.js';
+import { applyFrameAll } from './common.js';
 
 // 로그를 sandbox iframe 에 넣고 내용 높이에 맞춰 iframe 높이를 계속 맞춘다(잘림 방지).
 export function mountLogFrame(container, docHtml) {
@@ -18,7 +18,7 @@ export function mountLogFrame(container, docHtml) {
 
   frame.addEventListener('load', () => {
     const doc = frame.contentDocument;
-    applyFrameFont(doc);
+    applyFrameAll(doc);
     fit();
     if (!doc) return;
     // 링크는 새 탭으로
