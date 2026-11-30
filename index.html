@@ -9,21 +9,20 @@
 <body>
   <div class="wrap">
     <header class="topbar">
-      <a class="brand" href="./">
-        <small>SESSION ARCHIVE</small>
-        <span class="site-title" data-site-title>TRPG LOG</span>
-      </a>
-      <div class="tools">
-        <select class="select" id="cat" aria-label="분류"></select>
-        <form class="search" id="search">
-          <input type="search" name="q" placeholder="제목·부제·참여자 검색" aria-label="검색">
-          <button type="submit" aria-label="검색">⌕</button>
-        </form>
-      </div>
+      <a class="site-title" href="./" data-site-title>TRPG LOG</a>
+      <div class="tagline">SESSION ARCHIVE</div>
     </header>
-    <nav class="filters" id="filters"></nav>
-    <main class="list" id="list"></main>
+    <div class="toolbar glass">
+      <nav class="chips" id="filters"></nav>
+      <select class="select" id="cat" aria-label="분류"></select>
+      <form class="search" id="search">
+        <input type="search" name="q" placeholder="제목·참여자 검색" aria-label="검색">
+        <button type="submit" aria-label="검색">⌕</button>
+      </form>
+    </div>
+    <main id="list"></main>
     <nav class="pager" id="pager"></nav>
+    <footer class="foot"><a href="admin.html">관리</a></footer>
   </div>
   <script type="module" src="assets/js/list.js"></script>
 </body>

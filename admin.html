@@ -9,12 +9,12 @@
 </head>
 <body>
   <div class="wrap">
-    <header class="topbar">
+    <header class="admin-top">
       <a class="site-title" href="./" data-site-title>TRPG LOG</a>
       <button class="btn ghost" id="logout" hidden>로그아웃</button>
     </header>
 
-    <main class="panel" id="login">
+    <main class="panel glass" id="login">
       <div class="panel-head"><h2>관리자 로그인</h2></div>
       <form id="login-form">
         <div class="form-row">
@@ -27,7 +27,7 @@
       </form>
     </main>
 
-    <main class="panel" id="manage" hidden>
+    <main class="panel glass" id="manage" hidden>
       <div class="panel-head">
         <h2>글 관리</h2>
         <button class="btn" id="new-post">새 글</button>
@@ -35,7 +35,7 @@
       <ul class="admin-list" id="admin-list"></ul>
     </main>
 
-    <main class="panel" id="editor" hidden style="margin-top:20px">
+    <main class="panel glass" id="editor" hidden style="margin-top:20px">
       <div class="panel-head"><h2 id="editor-title">새 글</h2></div>
       <form id="post-form">
         <div class="form-grid">
@@ -91,8 +91,21 @@
           <input type="file" id="f-thumb" accept="image/*">
           <label style="display:none;font-weight:400" id="thumb-clear-wrap"><input type="checkbox" id="f-thumb-clear"> 기존 썸네일 지우기</label>
         </div>
-        <div class="form-row">
-          <label for="f-password">비밀번호 (선택)</label>
+        <div class="form-row" id="pw-mode-row" hidden>
+          <label for="f-pw-mode">비밀번호</label>
+          <select id="f-pw-mode" class="select">
+            <option value="keep">그대로 두기</option>
+            <option value="set">새로 걸기 / 바꾸기</option>
+            <option value="remove">비밀번호 풀기</option>
+          </select>
+        </div>
+        <div class="form-row" id="pw-old-row" hidden>
+          <label for="f-password-old">현재 비밀번호</label>
+          <input type="password" id="f-password-old" autocomplete="off">
+          <div class="hint">잠긴 글의 내용을 다시 암호화하려면 현재 비밀번호가 필요합니다.</div>
+        </div>
+        <div class="form-row" id="pw-new-row">
+          <label for="f-password" id="pw-new-label">비밀번호 (선택)</label>
           <input type="password" id="f-password" autocomplete="new-password">
           <div class="hint" id="pw-hint">입력하면 이 글은 비밀번호를 넣어야 볼 수 있습니다.</div>
         </div>
