@@ -143,3 +143,19 @@ html, body {
 .basicdiceroll.critfail {
   color: #b31515;
 }
+
+/* 밤 모드 */
+body.dark,
+html:has(body.dark) {
+  background: #17222a;
+  color: #d5e2e6;
+}
+
+body.dark .message.desc {
+  background: #1f3038;
+  color: #d5e2e6;
+  border-top-color: #17222a;
+}
+
+body.dark .message.whisper { background: #232a40; }
+body.dark .message .tstamp { color: #7d929a; }
