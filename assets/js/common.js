@@ -199,6 +199,22 @@ export function applySiteChrome() {
   initReader();
   initPeek();
   initGomgu();
+  initScrollButtons();
+}
+
+// 화면 맨 위로 / 맨 아래로
+function initScrollButtons() {
+  const box = document.createElement('div');
+  box.className = 'scroll-btns';
+  box.innerHTML = '<button type="button" data-go="top" aria-label="맨 위로">▲</button>'
+    + '<button type="button" data-go="bottom" aria-label="맨 아래로">▼</button>';
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-go]');
+    if (!b) return;
+    const top = b.dataset.go === 'top' ? 0 : document.documentElement.scrollHeight;
+    window.scrollTo({ top, behavior: 'smooth' });
+  });
+  document.body.appendChild(box);
 }
 
 // 장식용 곰구: 누르면 소리 없이 통통 뜀
