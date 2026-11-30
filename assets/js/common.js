@@ -22,7 +22,6 @@ function applyTheme(theme) {
 
 function initTheme() {
   const saved = store((s) => s.getItem(THEME_KEY));
-  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'theme-toggle';
@@ -33,7 +32,7 @@ function initTheme() {
     window.dispatchEvent(new CustomEvent('themechange'));
   });
   document.body.appendChild(btn);
-  applyTheme(saved || (prefersDark ? 'dark' : 'light'));
+  applyTheme(saved || 'light');
 }
 
 export function applySiteChrome() {
