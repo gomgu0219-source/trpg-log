@@ -16,6 +16,7 @@ export class GitHubClient {
   async req(method, path, body, accept = 'application/vnd.github+json') {
     const res = await this.fetch(`${API}${path}`, {
       method,
+      cache: 'no-store', // 브라우저가 예전 브랜치 정보를 재사용하면 저장이 422로 실패함
       headers: {
         Accept: accept,
         Authorization: `Bearer ${this.token}`,
