@@ -17,23 +17,27 @@
 }
 
 [data-theme="dark"] {
-  --ink: #FAE6DC;
-  --ink-2: #BFCEC7;
-  --ink-3: #8fa4a7;
-  --line: #34666F;
-  --card: rgba(36, 64, 71, 0.85);
-  --mint-soft: #2a4d54;
+  /* 밤 팔레트: #E7F6FF · #9AD9EA · #2F9BB3 · #F4E6CC · #1F3A5F */
+  --ink: #E7F6FF;
+  --ink-2: #9AD9EA;
+  --ink-3: #8aa9c4;
+  --line: #2d5079;
+  --card: rgba(31, 58, 95, 0.88);
+  --sky: #2F9BB3;
+  --mint: #2F9BB3;
+  --leaf: #9AD9EA;
+  --mint-soft: #26476f;
 }
 
-html[data-theme="dark"] { background: #152a2f; }
+html[data-theme="dark"] { background: #14263f; }
 
 [data-theme="dark"] body {
-  background: linear-gradient(165deg, #172f35 0%, #122529 100%) fixed;
+  background: linear-gradient(165deg, #172c48 0%, #112136 100%) fixed;
 }
 
 [data-theme="dark"] .glass { border-color: rgba(255, 255, 255, 0.06); }
-[data-theme="dark"] .pill { color: #FFFBF8; background: #34666F; }
-[data-theme="dark"] .status { color: #93BBBF; }
+[data-theme="dark"] .pill { color: #E7F6FF; background: #2F9BB3; }
+[data-theme="dark"] .status { color: #9AD9EA; }
 [data-theme="dark"] .select,
 [data-theme="dark"] .search,
 [data-theme="dark"] .btn.ghost,
@@ -43,14 +47,14 @@ html[data-theme="dark"] { background: #152a2f; }
 [data-theme="dark"] .form-row input[type="password"],
 [data-theme="dark"] .form-row input[type="date"],
 [data-theme="dark"] .form-row textarea {
-  background: #21424A;
+  background: #162b47;
   color: var(--ink);
   border-color: var(--line);
 }
-[data-theme="dark"] .entry::before { background: #21424A; }
-[data-theme="dark"] .thumb { background: linear-gradient(135deg, #34666F, #21424A); }
-[data-theme="dark"] .handouts a { background: #21424A; }
-[data-theme="dark"] .site-title { background-image: linear-gradient(90deg, #93BBBF, #F1D6C0); }
+[data-theme="dark"] .entry::before { background: #14263f; }
+[data-theme="dark"] .thumb { background: linear-gradient(135deg, #2F9BB3, #1F3A5F); }
+[data-theme="dark"] .handouts a { background: #162b47; }
+[data-theme="dark"] .site-title { background-image: linear-gradient(90deg, #9AD9EA, #F4E6CC); }
 
 .theme-toggle {
   position: fixed;
@@ -116,7 +120,7 @@ html[data-theme="dark"] { background: #152a2f; }
   width: min(340px, calc(100vw - 32px)); padding: 14px 16px;
   background: #FFFBF8;
 }
-[data-theme="dark"] .reader-panel { background: #213b41; }
+[data-theme="dark"] .reader-panel { background: #1F3A5F; }
 .reader-row { display: flex; gap: 10px; align-items: flex-start; }
 .reader-row + .reader-row { margin-top: 10px; }
 .reader-row > span { flex-shrink: 0; width: 42px; padding-top: 6px; font-size: calc(13px * var(--fs, 1)); font-weight: 700; color: var(--ink-2); }
@@ -152,7 +156,7 @@ html[data-theme="dark"] { background: #152a2f; }
   line-height: 1.75; font-size: calc(15px * var(--fs, 1)); outline: none; overflow-wrap: anywhere;
 }
 .rte:focus { border-color: var(--mint); }
-[data-theme="dark"] .rte { background: #21424A; }
+[data-theme="dark"] .rte { background: #162b47; }
 
 /* 비밀번호 보기 */
 .pw-field { display: flex; gap: 8px; align-items: center; }

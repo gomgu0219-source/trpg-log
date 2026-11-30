@@ -199,17 +199,18 @@ html, body {
 /* 밤 모드 */
 body.dark,
 html:has(body.dark) {
-  background: #21424A;
-  color: #FFFBF8;
+  background: #162b47;
+  color: #E7F6FF;
 }
 
 body.dark .message.desc {
-  background: #244047;
-  color: #FFFBF8;
-  border-top-color: #21424A;
+  background: #1F3A5F;
+  color: #E7F6FF;
+  border-top-color: #162b47;
 }
 
 body.dark .message.whisper { background: #232a40; }
-body.dark .message .tstamp { color: #8fa4a7; }
-body.dark .sheet-rolltemplate-default table { background: #244047; color: #FFFBF8; border-color: #34666F; }
-body.dark .sheet-rolltemplate-default tr:nth-child(even) { background: #2a4b52; }
+body.dark .message .tstamp { color: #8aa9c4; }
+body.dark .sheet-rolltemplate-default table { background: #1F3A5F; color: #E7F6FF; border-color: #2d5079; }
+body.dark .sheet-rolltemplate-default caption { background: #2F9BB3; }
+body.dark .sheet-rolltemplate-default tr:nth-child(even) { background: #24446c; }
