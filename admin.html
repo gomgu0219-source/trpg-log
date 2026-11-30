@@ -20,7 +20,7 @@
         <div class="form-row">
           <label for="token">GitHub 토큰</label>
           <input type="password" id="token" autocomplete="off" required>
-          <div class="hint">토큰은 이 브라우저에만 저장됩니다. 발급 방법은 README를 참고해 주세요.</div>
+          <div class="hint">토큰은 이 브라우저에만 저장되고, 로그아웃을 누르기 전까지 로그인이 유지됩니다. (발급: GitHub → Settings → Developer settings → Fine-grained tokens)</div>
         </div>
         <button class="btn" type="submit">로그인</button>
         <div class="error" id="login-error"></div>
@@ -33,6 +33,16 @@
         <button class="btn" id="new-post">새 글</button>
       </div>
       <ul class="admin-list" id="admin-list"></ul>
+      <details style="margin-top:18px">
+        <summary class="hint" style="cursor:pointer">관리자 키 (다른 기기에서 관리할 때만 필요)</summary>
+        <p class="hint">잠긴 글은 이 키로도 열 수 있어서, 비밀번호를 잊어도 관리자는 풀거나 바꿀 수 있습니다. 다른 기기에서 관리하려면 그 기기에 이 키를 넣어 주세요.</p>
+        <div class="key-box" id="admin-key"></div>
+        <div class="form-row" style="margin-top:10px">
+          <input type="text" id="admin-key-input" placeholder="다른 기기의 관리자 키 붙여넣기">
+        </div>
+        <button class="btn ghost" type="button" id="admin-key-copy">키 복사</button>
+        <button class="btn ghost" type="button" id="admin-key-set">붙여넣은 키로 바꾸기</button>
+      </details>
     </main>
 
     <main class="panel glass" id="editor" hidden style="margin-top:20px">
@@ -91,6 +101,15 @@
           <input type="file" id="f-thumb" accept="image/*">
           <label style="display:none;font-weight:400" id="thumb-clear-wrap"><input type="checkbox" id="f-thumb-clear"> 기존 썸네일 지우기</label>
         </div>
+        <div class="form-row full">
+          <label for="f-text">본문 (선택)</label>
+          <textarea id="f-text" class="plain" placeholder="후기, 메모, 설명 등 자유롭게"></textarea>
+        </div>
+        <div class="form-row">
+          <label for="f-images">핸드아웃·이미지 (선택)</label>
+          <input type="file" id="f-images" accept="image/*" multiple>
+          <div class="img-list" id="img-list"></div>
+        </div>
         <div class="form-row" id="pw-mode-row" hidden>
           <label for="f-pw-mode">비밀번호</label>
           <select id="f-pw-mode" class="select">
@@ -98,16 +117,12 @@
             <option value="set">새로 걸기 / 바꾸기</option>
             <option value="remove">비밀번호 풀기</option>
           </select>
-        </div>
-        <div class="form-row" id="pw-old-row" hidden>
-          <label for="f-password-old">현재 비밀번호</label>
-          <input type="password" id="f-password-old" autocomplete="off">
-          <div class="hint">잠긴 글의 내용을 다시 암호화하려면 현재 비밀번호가 필요합니다.</div>
+          <div class="hint" id="pw-state"></div>
         </div>
         <div class="form-row" id="pw-new-row">
           <label for="f-password" id="pw-new-label">비밀번호 (선택)</label>
           <input type="password" id="f-password" autocomplete="new-password">
-          <div class="hint" id="pw-hint">입력하면 이 글은 비밀번호를 넣어야 볼 수 있습니다.</div>
+          <div class="hint" id="pw-hint">입력하면 이 글은 비밀번호를 넣어야 볼 수 있습니다. 비밀번호를 잊어도 관리자는 여기서 풀 수 있습니다.</div>
         </div>
         <button class="btn" type="submit" id="save">저장</button>
         <button class="btn ghost" type="button" id="cancel">취소</button>
