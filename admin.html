@@ -38,18 +38,37 @@
     <main class="panel" id="editor" hidden style="margin-top:20px">
       <div class="panel-head"><h2 id="editor-title">새 글</h2></div>
       <form id="post-form">
-        <div class="form-row">
+        <div class="form-grid">
+        <div class="form-row full">
           <label for="f-title">제목</label>
-          <input type="text" id="f-title" required placeholder="[켄레] 지구 최후의 인류">
+          <input type="text" id="f-title" required placeholder="지구 최후의 인류">
+        </div>
+        <div class="form-row full">
+          <label for="f-subtitle">부제 (선택)</label>
+          <input type="text" id="f-subtitle" placeholder="[켄레] 또는 한 줄 문구">
         </div>
         <div class="form-row">
-          <label for="f-category">카테고리</label>
-          <input type="text" id="f-category" list="cat-list" placeholder="기존 카테고리를 고르거나 새로 입력">
+          <label for="f-system">룰 (선택)</label>
+          <input type="text" id="f-system" list="sys-list" placeholder="CoC, 인세인 …">
+          <datalist id="sys-list"></datalist>
+        </div>
+        <div class="form-row">
+          <label for="f-category">분류 (선택)</label>
+          <input type="text" id="f-category" list="cat-list" placeholder="기존 분류를 고르거나 새로 입력">
           <datalist id="cat-list"></datalist>
         </div>
         <div class="form-row">
-          <label for="f-date">날짜</label>
+          <label for="f-date">시작일</label>
           <input type="date" id="f-date" required>
+        </div>
+        <div class="form-row">
+          <label for="f-date-end">종료일 (선택)</label>
+          <input type="date" id="f-date-end">
+        </div>
+        <div class="form-row full">
+          <label for="f-members">참여자 (선택)</label>
+          <input type="text" id="f-members" placeholder="KPC 라공 · PC 켄 · PC 레이">
+        </div>
         </div>
         <div class="form-row">
           <label>플랫폼</label>

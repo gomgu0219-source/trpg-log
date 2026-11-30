@@ -9,18 +9,21 @@
 <body>
   <div class="wrap">
     <header class="topbar">
-      <a class="site-title" href="./" data-site-title>TRPG LOG</a>
-      <form class="search" id="search">
-        <input type="search" name="q" placeholder="검색" aria-label="검색">
-        <button type="submit" aria-label="검색">⌕</button>
-      </form>
+      <a class="brand" href="./">
+        <small>SESSION ARCHIVE</small>
+        <span class="site-title" data-site-title>TRPG LOG</span>
+      </a>
+      <div class="tools">
+        <select class="select" id="cat" aria-label="분류"></select>
+        <form class="search" id="search">
+          <input type="search" name="q" placeholder="제목·부제·참여자 검색" aria-label="검색">
+          <button type="submit" aria-label="검색">⌕</button>
+        </form>
+      </div>
     </header>
-    <main class="panel">
-      <div class="panel-head"><h2 id="heading">전체 글</h2></div>
-      <nav class="cats" id="cats"></nav>
-      <div class="grid" id="grid"></div>
-      <nav class="pager" id="pager"></nav>
-    </main>
+    <nav class="filters" id="filters"></nav>
+    <main class="list" id="list"></main>
+    <nav class="pager" id="pager"></nav>
   </div>
   <script type="module" src="assets/js/list.js"></script>
 </body>
