@@ -1,5 +1,40 @@
-// 공통: 설정 적용, posts.json 불러오기, HTML 이스케이프.
+// 공통: 설정 적용, 낮/밤 모드, posts.json 불러오기, HTML 이스케이프, 브라우저 저장소.
 import { CONFIG } from './config.js';
+
+const THEME_KEY = 'trpglog.theme';
+
+export function store(fn) {
+  try { return fn(localStorage); } catch { return null; }
+}
+
+export function isDark() {
+  return document.documentElement.dataset.theme === 'dark';
+}
+
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  const btn = document.querySelector('.theme-toggle');
+  if (btn) {
+    btn.textContent = theme === 'dark' ? '☀' : '☾';
+    btn.setAttribute('aria-label', theme === 'dark' ? '낮 모드로' : '밤 모드로');
+  }
+}
+
+function initTheme() {
+  const saved = store((s) => s.getItem(THEME_KEY));
+  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'theme-toggle';
+  btn.addEventListener('click', () => {
+    const next = isDark() ? 'light' : 'dark';
+    store((s) => s.setItem(THEME_KEY, next));
+    applyTheme(next);
+    window.dispatchEvent(new CustomEvent('themechange'));
+  });
+  document.body.appendChild(btn);
+  applyTheme(saved || (prefersDark ? 'dark' : 'light'));
+}
 
 export function applySiteChrome() {
   document.querySelectorAll('[data-site-title]').forEach((el) => {
@@ -15,6 +50,7 @@ export function applySiteChrome() {
     document.body.classList.add('has-bg');
     document.body.style.setProperty('--bg-image', `url("${CONFIG.background}")`);
   }
+  initTheme();
 }
 
 export async function loadPublicPosts() {

@@ -1,28 +1,42 @@
 import { CONFIG } from './config.js';
-import { applySiteChrome, esc } from './common.js';
+import { applySiteChrome, esc, store } from './common.js';
 import { GitHubClient } from './github.js';
-import { encryptText, decryptText, bytesToBase64 } from './crypto.js';
-import { rekeyLogs } from './rekey.js';
+import { bytesToBase64, generateKey } from './crypto.js';
 import { embedImages, fetchAsDataUri } from './roll20.js';
 import { ccfoliaTabName } from './ccfolia.js';
-import { sortPosts, listCategories, listSystems, newPostId, logPath } from './posts.js';
+import { sortPosts, listCategories, listSystems, newPostId } from './posts.js';
+import { makeLock, keyFromAdmin } from './lock.js';
+import { buildPostFiles, readPostContent, staleFiles } from './postfiles.js';
 
 applySiteChrome();
 
 const TOKEN_KEY = 'trpglog.token';
+const ADMIN_KEY = 'trpglog.adminKey';
 const POSTS_PATH = 'data/posts.json';
 const $ = (s) => document.getElementById(s);
 let gh = null;
 let posts = [];
 let editing = null; // 수정 중인 글
-let saveNote = ''; // 저장 완료 메시지에 덧붙일 안내
-
-function storage(fn) {
-  try { return fn(localStorage); } catch { return null; }
-}
+let editingContent = null; // 수정 중인 글의 현재 내용 {logs, extra} (못 읽으면 null)
+let editingKey = null; // 수정 중인 잠긴 글의 내용 키
+let images = []; // 편집 중인 핸드아웃 이미지(data URI)
+let saveNote = '';
+let busy = false;
 
 class LoginError extends Error {
   constructor(message, kind) { super(message); this.kind = kind; }
+}
+
+function adminKey() {
+  return store((s) => s.getItem(ADMIN_KEY));
+}
+
+async function ensureAdminKey() {
+  if (!adminKey()) {
+    const k = await generateKey();
+    store((s) => s.setItem(ADMIN_KEY, k));
+  }
+  $('admin-key').textContent = adminKey() || '(이 브라우저는 저장소를 쓸 수 없습니다)';
 }
 
 async function login(token) {
@@ -35,7 +49,8 @@ async function login(token) {
     throw new LoginError('GitHub에 연결하지 못했습니다. 잠시 뒤 새로고침해 주세요. (로그인 정보는 그대로 남아 있습니다)', 'offline');
   }
   gh = client;
-  storage((s) => s.setItem(TOKEN_KEY, token));
+  store((s) => s.setItem(TOKEN_KEY, token));
+  await ensureAdminKey();
   $('login').hidden = true;
   $('manage').hidden = false;
   $('logout').hidden = false;
@@ -78,11 +93,34 @@ function today() {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-function openEditor(post) {
+function status(msg) {
+  $('status').textContent = msg;
+}
+
+function renderImages() {
+  $('img-list').innerHTML = images.map((src, i) => `
+    <figure><img src="${esc(src)}" alt=""><button type="button" data-rm="${i}" aria-label="이미지 빼기">✕</button></figure>`).join('');
+}
+
+function syncPassword() {
+  if (!editing) {
+    $('pw-new-row').hidden = false;
+    $('pw-new-label').textContent = '비밀번호 (선택)';
+    return;
+  }
+  $('pw-state').textContent = editing.locked ? '지금은 잠긴 글입니다.' : '지금은 공개 글입니다.';
+  $('pw-new-row').hidden = $('f-pw-mode').value !== 'set';
+  $('pw-new-label').textContent = '새 비밀번호';
+}
+
+async function openEditor(post) {
   editing = post || null;
+  editingContent = null;
+  editingKey = null;
+  images = [];
   $('post-form').reset();
   $('tab-names').innerHTML = '';
-  $('status').textContent = '';
+  status('');
   $('editor-title').textContent = post ? '글 수정' : '새 글';
   $('f-title').value = post ? post.title : '';
   $('f-category').value = post ? post.category : '';
@@ -97,42 +135,48 @@ function openEditor(post) {
   $('f-pw-mode').value = 'keep';
   syncPassword();
   syncPlatform();
+  renderImages();
   $('editor').hidden = false;
   $('editor').scrollIntoView({ behavior: 'smooth' });
-}
 
-function status(msg) {
-  $('status').textContent = msg;
-}
-
-// 비밀번호 칸 보이기: 새 글은 새 비밀번호만, 수정은 그대로/바꾸기/풀기
-function syncPassword() {
-  if (!editing) {
-    $('pw-old-row').hidden = true;
-    $('pw-new-row').hidden = false;
-    $('pw-new-label').textContent = '비밀번호 (선택)';
-    $('pw-hint').textContent = '입력하면 이 글은 비밀번호를 넣어야 볼 수 있습니다.';
-    return;
+  if (post) {
+    status('글 내용을 불러오는 중…');
+    try {
+      if (post.locked) editingKey = await keyFromAdmin(post.lock, adminKey());
+      editingContent = await readPostContent({
+        post, getText: (p) => gh.getText(p), contentKey: editingKey,
+      });
+      $('f-text').value = editingContent.extra.text || '';
+      images = [...(editingContent.extra.images || [])];
+      renderImages();
+      status('');
+    } catch {
+      status('이 글은 다른 관리자 키로 잠겨 있어 내용을 불러오지 못했습니다. 제목 등은 바꿀 수 있고, 로그를 새로 올리면 내용을 바꿀 수 있습니다.');
+    }
   }
-  const mode = $('f-pw-mode').value;
-  const hasNewLogs = $('f-files').files.length > 0 || $('f-roll20').value.trim() !== '';
-  $('pw-old-row').hidden = !editing.locked || (mode === 'keep' && !hasNewLogs);
-  $('pw-new-row').hidden = mode !== 'set';
-  $('pw-new-label').textContent = '새 비밀번호';
-  $('pw-hint').textContent = editing.locked ? '현재 잠긴 글입니다.' : '현재 공개 글입니다.';
 }
 
-// 수정할 때 쓸 최종 비밀번호('' 이면 잠금 없음)
-function targetPassword() {
-  if (!editing) return $('f-password').value;
-  const mode = $('f-pw-mode').value;
-  if (mode === 'remove') return '';
-  if (mode === 'set') {
-    if (!$('f-password').value) throw new Error('새 비밀번호를 입력해 주세요.');
-    return $('f-password').value;
-  }
-  return editing.locked ? $('f-password-old').value : '';
+function readAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(file);
+  });
 }
+
+$('f-images').addEventListener('change', async (e) => {
+  for (const f of e.target.files) images.push(await readAsDataUrl(f));
+  e.target.value = '';
+  renderImages();
+});
+
+$('img-list').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-rm]');
+  if (!b) return;
+  images.splice(Number(b.dataset.rm), 1);
+  renderImages();
+});
 
 $('f-files').addEventListener('change', async (e) => {
   const files = [...e.target.files];
@@ -157,24 +201,22 @@ async function collectLogs() {
   if (!raw) return null;
   status('롤20 아바타 이미지를 받는 중…');
   const { html, failed } = await embedImages(raw, fetchAsDataUri);
-  saveNote = failed.length
-    ? `\n아바타 ${failed.length}개는 받지 못해 원래 링크로 남겨 두었습니다.`
-    : '';
+  saveNote = failed.length ? `\n아바타 ${failed.length}개는 받지 못해 원래 링크로 남겨 두었습니다.` : '';
   return [{ name: '메인', html }];
 }
 
 async function save(e) {
   e.preventDefault();
+  if (busy) return;
+  busy = true;
   $('save').disabled = true;
   saveNote = '';
   try {
-    const logs = await collectLogs();
-    if (!editing && !logs) throw new Error('로그 파일을 올리거나 붙여넣어 주세요.');
+    const newLogs = await collectLogs();
+    if (!editing && !newLogs) throw new Error('로그 파일을 올리거나 붙여넣어 주세요.');
 
     const id = editing ? editing.id : newPostId();
-    const files = [];
-    const deletions = [];
-    const post = editing ? { ...editing } : { id, logs: [], thumb: null };
+    const post = editing ? { ...editing } : { id, logs: [], extra: null, thumb: null };
     post.title = $('f-title').value.trim();
     post.category = $('f-category').value.trim();
     post.date = $('f-date').value;
@@ -182,46 +224,41 @@ async function save(e) {
     post.subtitle = $('f-subtitle').value.trim();
     post.system = $('f-system').value.trim();
     post.members = $('f-members').value.trim();
+    if (newLogs) post.platform = platform();
 
-    const password = targetPassword();
-    const oldPassword = $('f-password-old').value;
-    const needsOld = editing && editing.locked
-      && (logs || $('f-pw-mode').value !== 'keep');
-    if (needsOld) {
-      if (!oldPassword) throw new Error('현재 비밀번호를 입력해 주세요.');
-      status('현재 비밀번호 확인 중…');
-      const first = await gh.getText(editing.logs[0].file);
-      if (first === null) throw new Error(`로그 파일을 찾지 못했습니다: ${editing.logs[0].file}`);
-      await decryptText(first, oldPassword); // 틀리면 WrongPasswordError
-    }
+    const extra = { text: $('f-text').value, images };
+    const mode = editing ? $('f-pw-mode').value : ($('f-password').value ? 'set' : 'remove');
+    const newPassword = $('f-password').value;
+    if (mode === 'set' && !newPassword) throw new Error('새 비밀번호를 입력해 주세요.');
 
-    if (!logs && editing && $('f-pw-mode').value !== 'keep') {
-      status('비밀번호를 바꾸는 중…');
-      const r = await rekeyLogs({
-        id, logs: editing.logs, locked: editing.locked,
-        oldPassword, newPassword: password, getText: (p) => gh.getText(p),
-      });
-      files.push(...r.files);
-      deletions.push(...r.deletions);
-      post.logs = r.logs;
-      post.locked = r.locked;
-    }
+    const oldExtra = editingContent ? JSON.stringify(editingContent.extra) : null;
+    const extraChanged = !editing || JSON.stringify({ text: extra.text, images: extra.images }) !== oldExtra;
+    const contentChanged = !editing || newLogs || extraChanged || mode !== 'keep';
 
-    if (logs) {
-      post.platform = platform();
-      post.locked = Boolean(password);
-      post.logs = [];
-      for (let i = 0; i < logs.length; i++) {
-        status(`로그 ${i + 1}/${logs.length} 준비 중…`);
-        const path = logPath(id, i, post.locked);
-        const text = post.locked ? await encryptText(logs[i].html, password) : logs[i].html;
-        files.push({ path, text });
-        post.logs.push({ name: logs[i].name, file: path });
+    const files = [];
+    const deletions = [];
+    if (contentChanged) {
+      const logs = newLogs || (editingContent && editingContent.logs);
+      if (!logs) throw new Error('이 글은 내용을 불러오지 못해서, 비밀번호나 본문을 바꾸려면 로그를 새로 올려야 합니다.');
+      const locked = mode === 'set' || (mode === 'keep' && editing && editing.locked);
+      let contentKey = null;
+      if (locked) {
+        contentKey = editingKey || await generateKey();
+        if (mode === 'set') {
+          post.lock = await makeLock(contentKey, newPassword, adminKey());
+        } else if (!editingKey) {
+          throw new Error('이 잠긴 글은 내용을 불러오지 못해서 그대로 둘 수 없습니다. 비밀번호를 새로 걸거나 풀어 주세요.');
+        }
+      } else {
+        delete post.lock;
       }
-      if (editing) {
-        const keep = new Set(post.logs.map((l) => l.file));
-        editing.logs.forEach((l) => { if (!keep.has(l.file)) deletions.push(l.file); });
-      }
+      status('로그 준비 중…');
+      const built = await buildPostFiles({ id, logs, extra, contentKey });
+      files.push(...built.files);
+      deletions.push(...(editing ? staleFiles(editing, built.meta) : []));
+      post.logs = built.meta.logs;
+      post.extra = built.meta.extra;
+      post.locked = locked;
     }
 
     const thumbFile = $('f-thumb').files[0];
@@ -242,29 +279,44 @@ async function save(e) {
     files.push({ path: POSTS_PATH, text: `${JSON.stringify({ posts: sortPosts(next) }, null, 2)}\n` });
     await gh.commit({ files, deletions, message: `${editing ? '수정' : '추가'}: ${post.title}` });
     status(`저장했습니다. 사이트에는 약 1~2분 뒤에 반영됩니다.${saveNote}`);
-    editing = post;
     await refresh();
+    await openEditor(posts.find((p) => p.id === id) || post);
+    status(`저장했습니다. 사이트에는 약 1~2분 뒤에 반영됩니다.${saveNote}`);
   } catch (err) {
     status(`저장 실패: ${err.message}`);
   } finally {
+    busy = false;
     $('save').disabled = false;
   }
 }
 
-async function remove(id) {
+async function remove(id, btn) {
+  if (busy) return;
   const post = posts.find((p) => p.id === id);
   if (!post || !confirm(`"${post.title}" 글을 삭제할까요? 되돌릴 수 없습니다.`)) return;
-  const latest = await fetchPosts();
-  const deletions = post.logs.map((l) => l.file);
-  if (post.thumb) deletions.push(post.thumb);
-  const next = latest.filter((p) => p.id !== id);
-  await gh.commit({
-    files: [{ path: POSTS_PATH, text: `${JSON.stringify({ posts: sortPosts(next) }, null, 2)}\n` }],
-    deletions,
-    message: `삭제: ${post.title}`,
-  });
-  if (editing && editing.id === id) $('editor').hidden = true;
-  await refresh();
+  busy = true;
+  btn.disabled = true;
+  try {
+    const latest = await fetchPosts();
+    const current = latest.find((p) => p.id === id);
+    if (!current) {
+      await refresh();
+      return; // 이미 삭제됨
+    }
+    const deletions = staleFiles(current, { logs: [], extra: null });
+    if (current.thumb) deletions.push(current.thumb);
+    const next = latest.filter((p) => p.id !== id);
+    await gh.commit({
+      files: [{ path: POSTS_PATH, text: `${JSON.stringify({ posts: sortPosts(next) }, null, 2)}\n` }],
+      deletions,
+      message: `삭제: ${post.title}`,
+    });
+    if (editing && editing.id === id) $('editor').hidden = true;
+    await refresh();
+  } finally {
+    busy = false;
+    btn.disabled = false;
+  }
 }
 
 $('login-form').addEventListener('submit', async (e) => {
@@ -278,29 +330,45 @@ $('login-form').addEventListener('submit', async (e) => {
 });
 
 $('logout').addEventListener('click', () => {
-  storage((s) => s.removeItem(TOKEN_KEY));
+  store((s) => s.removeItem(TOKEN_KEY));
   location.reload();
+});
+
+$('admin-key-copy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(adminKey());
+    $('admin-key-copy').textContent = '복사됨';
+  } catch {
+    $('admin-key-copy').textContent = '직접 선택해서 복사해 주세요';
+  }
+});
+
+$('admin-key-set').addEventListener('click', () => {
+  const k = $('admin-key-input').value.trim();
+  if (!k) return;
+  if (!confirm('이 기기의 관리자 키를 바꿀까요? 이 기기에서만 잠근 글이 있다면 그 글은 이전 키로만 관리할 수 있습니다.')) return;
+  store((s) => s.setItem(ADMIN_KEY, k));
+  $('admin-key').textContent = k;
+  $('admin-key-input').value = '';
 });
 
 $('new-post').addEventListener('click', () => openEditor(null));
 $('cancel').addEventListener('click', () => { $('editor').hidden = true; });
 document.querySelectorAll('input[name="platform"]').forEach((r) => r.addEventListener('change', syncPlatform));
 $('f-pw-mode').addEventListener('change', syncPassword);
-$('f-files').addEventListener('change', syncPassword);
-$('f-roll20').addEventListener('input', syncPassword);
 $('post-form').addEventListener('submit', save);
 $('admin-list').addEventListener('click', (e) => {
   const ed = e.target.closest('[data-edit]');
   const del = e.target.closest('[data-del]');
   if (ed) openEditor(posts.find((p) => p.id === ed.dataset.edit));
-  if (del) remove(del.dataset.del).catch((err) => alert(`삭제 실패: ${err.message}`));
+  if (del) remove(del.dataset.del, del).catch((err) => alert(`삭제 실패: ${err.message}`));
 });
 
 // 저장된 로그인은 로그아웃을 누르거나 토큰이 무효가 될 때만 지움(연결 문제로는 지우지 않음)
-const saved = storage((s) => s.getItem(TOKEN_KEY));
+const saved = store((s) => s.getItem(TOKEN_KEY));
 if (saved) {
   login(saved).catch((err) => {
-    if (err.kind === 'denied') storage((s) => s.removeItem(TOKEN_KEY));
+    if (err.kind === 'denied') store((s) => s.removeItem(TOKEN_KEY));
     $('login-error').textContent = err.message;
   });
 }
