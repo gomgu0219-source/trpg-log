@@ -1,0 +1,145 @@
+/* 롤20 채팅 로그 표시용. 내용이 잘리지 않도록 높이 제한·숨김 처리를 쓰지 않는다. */
+html, body {
+  margin: 0;
+  background: #ffffff;
+  color: #404040;
+  font-family: "Helvetica Neue", Helvetica, Arial, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.textchatcontainer {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px 0 32px;
+}
+
+/* desc 장식(margin: -3% -10% …)이 바깥으로 나가도 보이도록 좌우 여백 확보 */
+.textchatcontainer .content {
+  padding: 0 10%;
+}
+
+.message {
+  position: relative;
+  padding: 4px 10px 6px 45px;
+  margin: 0;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+.message .spacer,
+.message .flyout {
+  display: none;
+}
+
+.message .avatar {
+  position: absolute;
+  left: 5px;
+  top: 6px;
+  width: 30px;
+}
+
+.message .avatar img {
+  display: block;
+  width: 30px;
+  height: auto;
+}
+
+.message .tstamp {
+  display: block;
+  color: #aaaaaa;
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.message .by {
+  font-weight: bold;
+  margin-right: 4px;
+}
+
+.message.general + .message.general:not(:has(.by)) {
+  padding-top: 0;
+}
+
+.message.desc {
+  background: #f1efe8;
+  color: #3b3226;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  border-top: 1px solid #ffffff;
+}
+
+.message.emote {
+  color: #ff7300;
+  font-style: italic;
+}
+
+.message.whisper {
+  background: #eef0fb;
+  font-style: italic;
+}
+
+.message.system,
+.message.info {
+  color: #777777;
+  font-size: 12px;
+}
+
+/* 인라인 주사위 */
+.inlinerollresult {
+  display: inline-block;
+  min-width: 1.4em;
+  padding: 0 4px;
+  border: 2px solid #fef68e;
+  background: #fef68e;
+  color: #000000;
+  font-weight: bold;
+  text-align: center;
+  cursor: help;
+}
+
+.inlinerollresult.fullcrit {
+  border-color: #3fb315;
+}
+
+.inlinerollresult.fullfail {
+  border-color: #b31515;
+}
+
+.inlinerollresult.importantroll {
+  border-color: #4a57ed;
+}
+
+/* 일반 굴림 결과 */
+.message.rollresult .formula {
+  display: inline-block;
+  border: 1px solid #d1d1d1;
+  padding: 0 4px;
+  margin-right: 4px;
+  font-size: 12px;
+}
+
+.message.rollresult .rolled {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0 4px;
+  border: 1px solid #d1d1d1;
+  font-size: 16px;
+  font-weight: bold;
+  text-align: center;
+}
+
+.message.rollresult .diceroll {
+  display: inline-block;
+  margin: 0 2px;
+}
+
+.message.rollresult .critsuccess,
+.basicdiceroll.critsuccess {
+  color: #3fb315;
+}
+
+.message.rollresult .critfail,
+.basicdiceroll.critfail {
+  color: #b31515;
+}
