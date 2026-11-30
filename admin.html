@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>관리자 — TRPG LOG</title>
+  <link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="site-title" href="./" data-site-title>TRPG LOG</a>
+      <button class="btn ghost" id="logout" hidden>로그아웃</button>
+    </header>
+
+    <main class="panel" id="login">
+      <div class="panel-head"><h2>관리자 로그인</h2></div>
+      <form id="login-form">
+        <div class="form-row">
+          <label for="token">GitHub 토큰</label>
+          <input type="password" id="token" autocomplete="off" required>
+          <div class="hint">토큰은 이 브라우저에만 저장됩니다. 발급 방법은 README를 참고해 주세요.</div>
+        </div>
+        <button class="btn" type="submit">로그인</button>
+        <div class="error" id="login-error"></div>
+      </form>
+    </main>
+
+    <main class="panel" id="manage" hidden>
+      <div class="panel-head">
+        <h2>글 관리</h2>
+        <button class="btn" id="new-post">새 글</button>
+      </div>
+      <ul class="admin-list" id="admin-list"></ul>
+    </main>
+
+    <main class="panel" id="editor" hidden style="margin-top:20px">
+      <div class="panel-head"><h2 id="editor-title">새 글</h2></div>
+      <form id="post-form">
+        <div class="form-row">
+          <label for="f-title">제목</label>
+          <input type="text" id="f-title" required placeholder="[켄레] 지구 최후의 인류">
+        </div>
+        <div class="form-row">
+          <label for="f-category">카테고리</label>
+          <input type="text" id="f-category" list="cat-list" placeholder="기존 카테고리를 고르거나 새로 입력">
+          <datalist id="cat-list"></datalist>
+        </div>
+        <div class="form-row">
+          <label for="f-date">날짜</label>
+          <input type="date" id="f-date" required>
+        </div>
+        <div class="form-row">
+          <label>플랫폼</label>
+          <label style="display:inline;font-weight:400"><input type="radio" name="platform" value="ccfolia" checked> 코코포리아</label>
+          &nbsp;
+          <label style="display:inline;font-weight:400"><input type="radio" name="platform" value="roll20"> 롤20</label>
+        </div>
+        <div class="form-row" id="ccf-block">
+          <label for="f-files">코코포리아 로그 HTML 파일</label>
+          <input type="file" id="f-files" accept=".html,.htm,text/html" multiple>
+          <div class="hint">zip을 풀어서 나온 HTML을 올려 주세요. 여러 개를 올리면 글 안에서 탭으로 전환됩니다.</div>
+          <div class="tab-names" id="tab-names"></div>
+        </div>
+        <div class="form-row" id="r20-block" hidden>
+          <label for="f-roll20">롤20 채팅 HTML 붙여넣기</label>
+          <textarea id="f-roll20" placeholder="&lt;div class=&quot;textchatcontainer&quot; …"></textarea>
+        </div>
+        <div class="form-row">
+          <label for="f-thumb">썸네일 (선택)</label>
+          <input type="file" id="f-thumb" accept="image/*">
+          <label style="display:none;font-weight:400" id="thumb-clear-wrap"><input type="checkbox" id="f-thumb-clear"> 기존 썸네일 지우기</label>
+        </div>
+        <div class="form-row">
+          <label for="f-password">비밀번호 (선택)</label>
+          <input type="password" id="f-password" autocomplete="new-password">
+          <div class="hint" id="pw-hint">입력하면 이 글은 비밀번호를 넣어야 볼 수 있습니다.</div>
+        </div>
+        <button class="btn" type="submit" id="save">저장</button>
+        <button class="btn ghost" type="button" id="cancel">취소</button>
+        <div class="status" id="status"></div>
+      </form>
+    </main>
+  </div>
+  <script type="module" src="assets/js/admin.js"></script>
+</body>
+</html>
