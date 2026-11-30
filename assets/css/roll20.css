@@ -62,8 +62,8 @@ html, body {
 }
 
 .message.desc {
-  background: #eef6f4;
-  color: #2c4148;
+  background: #eef3f3;
+  color: #21424A;
   padding-top: 8px;
   padding-bottom: 8px;
   border-top: 1px solid #ffffff;
@@ -180,7 +180,7 @@ html, body {
 }
 .sheet-rolltemplate-default caption {
   padding: 5px 8px;
-  background: #6c4a9e;
+  background: #34666F;
   color: #ffffff;
   font-weight: bold;
   text-align: left;
@@ -199,17 +199,17 @@ html, body {
 /* 밤 모드 */
 body.dark,
 html:has(body.dark) {
-  background: #17222a;
-  color: #d5e2e6;
+  background: #21424A;
+  color: #FFFBF8;
 }
 
 body.dark .message.desc {
-  background: #1f3038;
-  color: #d5e2e6;
-  border-top-color: #17222a;
+  background: #244047;
+  color: #FFFBF8;
+  border-top-color: #21424A;
 }
 
 body.dark .message.whisper { background: #232a40; }
-body.dark .message .tstamp { color: #7d929a; }
-body.dark .sheet-rolltemplate-default table { background: #1f3038; color: #d5e2e6; border-color: #2c4148; }
-body.dark .sheet-rolltemplate-default tr:nth-child(even) { background: #24363f; }
+body.dark .message .tstamp { color: #8fa4a7; }
+body.dark .sheet-rolltemplate-default table { background: #244047; color: #FFFBF8; border-color: #34666F; }
+body.dark .sheet-rolltemplate-default tr:nth-child(even) { background: #2a4b52; }
