@@ -64,14 +64,10 @@ async function main() {
     $('system').textContent = post.system;
   }
   if (post.thumb) {
-    $('banner').hidden = false;
-    $('banner').innerHTML = `<img src="${esc(post.thumb)}" alt="">`;
+    $('thumb').innerHTML = `<img class="cover" src="${esc(post.thumb)}" alt="">`;
   }
-  $('meta').innerHTML = [
-    `<span class="date">${esc(dateRange(post))}</span>`,
-    post.members ? `<span>${esc(post.members)}</span>` : '',
-    post.category ? `<span>${esc(post.category)}</span>` : '',
-  ].join('');
+  $('date').textContent = dateRange(post);
+  $('info').textContent = [post.members, post.category].filter(Boolean).join(' · ');
 
   if (!post.locked) {
     showLogs(post, await loadAll(post));

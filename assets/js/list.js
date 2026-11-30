@@ -1,6 +1,6 @@
 import { CONFIG } from './config.js';
 import { applySiteChrome, loadPublicPosts, esc } from './common.js';
-import { sortPosts, filterPosts, paginate, listCategories, listSystems, dateRange } from './posts.js';
+import { sortPosts, filterPosts, paginate, listCategories, listSystems, groupByYear } from './posts.js';
 
 applySiteChrome();
 
@@ -30,37 +30,36 @@ form.addEventListener('submit', (e) => {
   location.href = link({ q: form.q.value.trim(), page: 1 });
 });
 
-function card(p, number) {
-  const visual = p.thumb
+function entry(p) {
+  const thumb = p.thumb
     ? `<img class="cover" src="${esc(p.thumb)}" alt="" loading="lazy">`
-    : `<div class="placeholder"><span>${esc(p.title)}</span><img src="assets/img/dice.svg" alt=""></div>`;
+    : '<img class="dice" src="assets/img/dice.svg" alt="">';
+  const md = (p.date || '').slice(5).replace('-', '.');
+  const info = [p.members, p.category].filter(Boolean).map(esc).join(' · ');
   return `
-    <a class="card" href="post.html?id=${encodeURIComponent(p.id)}">
-      <div class="visual">${visual}</div>
-      <div class="info">
-        ${p.locked ? '<span class="lock" aria-label="비밀번호 글">🔒</span>' : ''}
-        <span class="no">NO. ${String(number).padStart(3, '0')}</span>
-        ${p.subtitle ? `<span class="subtitle">${esc(p.subtitle)}</span>` : ''}
-        <h3>${esc(p.title)}</h3>
-        ${p.system ? `<span class="pill">${esc(p.system)}</span>` : ''}
-        <div class="meta">
-          <span class="date">${esc(dateRange(p))}</span>
-          ${p.members ? `<span>${esc(p.members)}</span>` : ''}
-          ${p.category ? `<span>${esc(p.category)}</span>` : ''}
-        </div>
-      </div>
-    </a>`;
+    <li class="entry">
+      <span class="when">${esc(md)}</span>
+      <a class="glass" href="post.html?id=${encodeURIComponent(p.id)}">
+        <span class="thumb">${thumb}</span>
+        <span class="text">
+          <span class="top">
+            ${p.system ? `<span class="pill">${esc(p.system)}</span>` : ''}
+            ${p.subtitle ? `<span class="subtitle">${esc(p.subtitle)}</span>` : ''}
+            ${p.locked ? '<span class="lock" aria-label="비밀번호 글">🔒</span>' : ''}
+          </span>
+          <h3>${esc(p.title)}</h3>
+          ${info ? `<span class="small">${info}</span>` : ''}
+        </span>
+      </a>
+    </li>`;
 }
 
 function render(all) {
   const sorted = sortPosts(all);
-  const numberOf = new Map(sorted.map((p, i) => [p.id, sorted.length - i]));
-
   const systems = listSystems(sorted);
   document.getElementById('filters').innerHTML = [
     `<a class="chip ${state.sys ? '' : 'on'}" href="${link({ sys: '', page: 1 })}">ALL</a>`,
     ...systems.map((s) => `<a class="chip ${state.sys === s ? 'on' : ''}" href="${link({ sys: s, page: 1 })}">${esc(s)}</a>`),
-    '<span class="count" id="count"></span>',
   ].join('');
 
   const cat = document.getElementById('cat');
@@ -72,10 +71,11 @@ function render(all) {
 
   const list = filterPosts(sorted, { query: state.q, category: state.cat, system: state.sys });
   const { items, page, totalPages } = paginate(list, state.page, CONFIG.perPage);
-  document.getElementById('count').textContent = `${list.length} LOGS`;
 
   document.getElementById('list').innerHTML = items.length
-    ? items.map((p) => card(p, numberOf.get(p.id))).join('')
+    ? groupByYear(items).map((g) => `
+      <h2 class="year"><strong>${esc(g.year || '----')}</strong><span>${g.posts.length} LOGS</span></h2>
+      <ol class="timeline">${g.posts.map(entry).join('')}</ol>`).join('')
     : `<p class="empty">${state.q ? `'${esc(state.q)}' 검색 결과가 없습니다.` : '아직 백업한 로그가 없습니다.'}</p>`;
 
   const pager = document.getElementById('pager');

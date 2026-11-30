@@ -1,7 +1,8 @@
 import { CONFIG } from './config.js';
 import { applySiteChrome, esc } from './common.js';
 import { GitHubClient } from './github.js';
-import { encryptText, bytesToBase64 } from './crypto.js';
+import { encryptText, decryptText, bytesToBase64 } from './crypto.js';
+import { rekeyLogs } from './rekey.js';
 import { embedImages, fetchAsDataUri } from './roll20.js';
 import { ccfoliaTabName } from './ccfolia.js';
 import { sortPosts, listCategories, listSystems, newPostId, logPath } from './posts.js';
@@ -84,9 +85,9 @@ function openEditor(post) {
   $('f-members').value = post ? (post.members || '') : '';
   document.querySelector(`input[name="platform"][value="${post ? post.platform : 'ccfolia'}"]`).checked = true;
   $('thumb-clear-wrap').style.display = post && post.thumb ? 'inline' : 'none';
-  $('pw-hint').textContent = post
-    ? '로그를 새로 올릴 때만 적용됩니다. 로그를 올리지 않으면 기존 잠금 설정이 유지됩니다.'
-    : '입력하면 이 글은 비밀번호를 넣어야 볼 수 있습니다.';
+  $('pw-mode-row').hidden = !post;
+  $('f-pw-mode').value = 'keep';
+  syncPassword();
   syncPlatform();
   $('editor').hidden = false;
   $('editor').scrollIntoView({ behavior: 'smooth' });
@@ -94,6 +95,35 @@ function openEditor(post) {
 
 function status(msg) {
   $('status').textContent = msg;
+}
+
+// 비밀번호 칸 보이기: 새 글은 새 비밀번호만, 수정은 그대로/바꾸기/풀기
+function syncPassword() {
+  if (!editing) {
+    $('pw-old-row').hidden = true;
+    $('pw-new-row').hidden = false;
+    $('pw-new-label').textContent = '비밀번호 (선택)';
+    $('pw-hint').textContent = '입력하면 이 글은 비밀번호를 넣어야 볼 수 있습니다.';
+    return;
+  }
+  const mode = $('f-pw-mode').value;
+  const hasNewLogs = $('f-files').files.length > 0 || $('f-roll20').value.trim() !== '';
+  $('pw-old-row').hidden = !editing.locked || (mode === 'keep' && !hasNewLogs);
+  $('pw-new-row').hidden = mode !== 'set';
+  $('pw-new-label').textContent = '새 비밀번호';
+  $('pw-hint').textContent = editing.locked ? '현재 잠긴 글입니다.' : '현재 공개 글입니다.';
+}
+
+// 수정할 때 쓸 최종 비밀번호('' 이면 잠금 없음)
+function targetPassword() {
+  if (!editing) return $('f-password').value;
+  const mode = $('f-pw-mode').value;
+  if (mode === 'remove') return '';
+  if (mode === 'set') {
+    if (!$('f-password').value) throw new Error('새 비밀번호를 입력해 주세요.');
+    return $('f-password').value;
+  }
+  return editing.locked ? $('f-password-old').value : '';
 }
 
 $('f-files').addEventListener('change', async (e) => {
@@ -145,8 +175,31 @@ async function save(e) {
     post.system = $('f-system').value.trim();
     post.members = $('f-members').value.trim();
 
+    const password = targetPassword();
+    const oldPassword = $('f-password-old').value;
+    const needsOld = editing && editing.locked
+      && (logs || $('f-pw-mode').value !== 'keep');
+    if (needsOld) {
+      if (!oldPassword) throw new Error('현재 비밀번호를 입력해 주세요.');
+      status('현재 비밀번호 확인 중…');
+      const first = await gh.getText(editing.logs[0].file);
+      if (first === null) throw new Error(`로그 파일을 찾지 못했습니다: ${editing.logs[0].file}`);
+      await decryptText(first, oldPassword); // 틀리면 WrongPasswordError
+    }
+
+    if (!logs && editing && $('f-pw-mode').value !== 'keep') {
+      status('비밀번호를 바꾸는 중…');
+      const r = await rekeyLogs({
+        id, logs: editing.logs, locked: editing.locked,
+        oldPassword, newPassword: password, getText: (p) => gh.getText(p),
+      });
+      files.push(...r.files);
+      deletions.push(...r.deletions);
+      post.logs = r.logs;
+      post.locked = r.locked;
+    }
+
     if (logs) {
-      const password = $('f-password').value;
       post.platform = platform();
       post.locked = Boolean(password);
       post.logs = [];
@@ -224,6 +277,9 @@ $('logout').addEventListener('click', () => {
 $('new-post').addEventListener('click', () => openEditor(null));
 $('cancel').addEventListener('click', () => { $('editor').hidden = true; });
 document.querySelectorAll('input[name="platform"]').forEach((r) => r.addEventListener('change', syncPlatform));
+$('f-pw-mode').addEventListener('change', syncPassword);
+$('f-files').addEventListener('change', syncPassword);
+$('f-roll20').addEventListener('input', syncPassword);
 $('post-form').addEventListener('submit', save);
 $('admin-list').addEventListener('click', (e) => {
   const ed = e.target.closest('[data-edit]');

@@ -23,6 +23,17 @@ export function dateRange(p) {
   return p.dateEnd && p.dateEnd !== p.date ? `${fmt(p.date)} ~ ${fmt(p.dateEnd)}` : fmt(p.date);
 }
 
+export function groupByYear(posts) {
+  const groups = [];
+  for (const p of posts) {
+    const year = (p.date || '').slice(0, 4);
+    const last = groups[groups.length - 1];
+    if (last && last.year === year) last.posts.push(p);
+    else groups.push({ year, posts: [p] });
+  }
+  return groups;
+}
+
 export function listSystems(posts) {
   return [...new Set(posts.map((p) => p.system).filter(Boolean))]
     .sort((a, b) => a.localeCompare(b, 'ko'));
