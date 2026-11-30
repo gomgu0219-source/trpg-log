@@ -198,6 +198,23 @@ export function applySiteChrome() {
   initTheme();
   initReader();
   initPeek();
+  initGomgu();
+}
+
+// 장식용 곰구: 누르면 소리 없이 통통 뜀
+function initGomgu() {
+  const g = document.createElement('button');
+  g.type = 'button';
+  g.className = 'gomgu';
+  g.setAttribute('aria-label', '곰구');
+  g.innerHTML = '<img src="assets/img/gomgu.png" alt="">';
+  g.addEventListener('click', () => {
+    g.classList.remove('boing');
+    void g.offsetWidth; // 연타해도 처음부터 다시 뛰게
+    g.classList.add('boing');
+  });
+  g.addEventListener('animationend', () => g.classList.remove('boing'));
+  document.body.appendChild(g);
 }
 
 // 비밀번호 칸 옆 "보기" 버튼: 누르면 입력한 글자를 보여 주고, 다시 누르면 가림
