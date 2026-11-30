@@ -4,7 +4,8 @@ import { utf8ToBase64 } from './crypto.js';
 const API = 'https://api.github.com';
 
 export class GitHubClient {
-  constructor({ owner, repo, branch = 'main', token, fetchImpl }) {
+  constructor({ owner, repo, branch = 'main', token, fetchImpl, retryDelayMs = 1500 }) {
+    this.retryDelayMs = retryDelayMs;
     this.owner = owner;
     this.repo = repo;
     this.branch = branch;
@@ -76,26 +77,34 @@ export class GitHubClient {
   }
 
   // files: [{path, text} | {path, base64}], deletions: [path]
+  // 다른 저장과 겹쳐서 브랜치가 앞서 나가 있으면(422) 최신 상태 위에 다시 커밋한다.
   async commit({ files = [], deletions = [], message }) {
-    const ref = await this.json('GET', `${this.base}/git/ref/heads/${this.branch}`);
-    const parent = ref.object.sha;
-    const parentCommit = await this.json('GET', `${this.base}/git/commits/${parent}`);
-    const tree = [];
+    const entries = [];
     for (const f of files) {
       const content = f.base64 !== undefined ? f.base64 : utf8ToBase64(f.text);
       const blob = await this.json('POST', `${this.base}/git/blobs`, { content, encoding: 'base64' });
-      tree.push({ path: f.path, mode: '100644', type: 'blob', sha: blob.sha });
+      entries.push({ path: f.path, mode: '100644', type: 'blob', sha: blob.sha });
     }
     for (const path of deletions) {
-      tree.push({ path, mode: '100644', type: 'blob', sha: null });
+      entries.push({ path, mode: '100644', type: 'blob', sha: null });
     }
-    const newTree = await this.json('POST', `${this.base}/git/trees`, {
-      base_tree: parentCommit.tree.sha, tree,
-    });
-    const newCommit = await this.json('POST', `${this.base}/git/commits`, {
-      message, tree: newTree.sha, parents: [parent],
-    });
-    await this.json('PATCH', `${this.base}/git/refs/heads/${this.branch}`, { sha: newCommit.sha });
-    return newCommit.sha;
+    for (let attempt = 1; ; attempt++) {
+      const ref = await this.json('GET', `${this.base}/git/ref/heads/${this.branch}`);
+      const parent = ref.object.sha;
+      const parentCommit = await this.json('GET', `${this.base}/git/commits/${parent}`);
+      const newTree = await this.json('POST', `${this.base}/git/trees`, {
+        base_tree: parentCommit.tree.sha, tree: entries,
+      });
+      const newCommit = await this.json('POST', `${this.base}/git/commits`, {
+        message, tree: newTree.sha, parents: [parent],
+      });
+      const res = await this.req('PATCH', `${this.base}/git/refs/heads/${this.branch}`, { sha: newCommit.sha });
+      if (res.ok) return newCommit.sha;
+      if (res.status !== 422 || attempt >= 4) {
+        const msg = await res.text().catch(() => '');
+        throw new Error(`GitHub 저장 실패 (${res.status}) ${msg.slice(0, 200)}`);
+      }
+      await new Promise((r) => setTimeout(r, this.retryDelayMs * attempt));
+    }
   }
 }

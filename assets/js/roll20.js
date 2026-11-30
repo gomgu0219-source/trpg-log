@@ -50,8 +50,8 @@ function cleanTitles(html) {
   });
 }
 
-export function buildRoll20Document(fragment, cssText) {
+export function buildRoll20Document(fragment, cssText, { dark = false } = {}) {
   return '<!DOCTYPE html>\n<html lang="ko"><head><meta charset="UTF-8">'
     + '<meta name="viewport" content="width=device-width, initial-scale=1.0">'
-    + `<style>\n${cssText}\n</style></head><body>\n${cleanTitles(fragment)}\n</body></html>`;
+    + `<style>\n${cssText}\n</style></head><body${dark ? ' class="dark"' : ''}>\n${cleanTitles(fragment)}\n</body></html>`;
 }
