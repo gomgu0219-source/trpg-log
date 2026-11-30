@@ -10,7 +10,7 @@ export function extraPath(id, locked) {
 }
 
 function hasExtra(extra) {
-  return Boolean(extra && ((extra.text || '').trim() || (extra.images || []).length));
+  return Boolean(extra && ((extra.text || '').trim() || (extra.images || []).length || extra.bgm || extra.sheetCss));
 }
 
 export async function buildPostFiles({ id, logs, extra, contentKey }) {
@@ -27,6 +27,9 @@ export async function buildPostFiles({ id, logs, extra, contentKey }) {
   if (hasExtra(extra)) {
     extraFile = extraPath(id, locked);
     const body = { text: extra.text || '', images: extra.images || [] };
+    if (extra.bgm) body.bgm = extra.bgm;
+    if (extra.html) body.html = extra.html;
+    if (extra.sheetCss) body.sheetCss = extra.sheetCss;
     files.push({ path: extraFile, text: await seal(JSON.stringify(body)) });
   }
   return { files, meta: { logs: metaLogs, extra: extraFile } };

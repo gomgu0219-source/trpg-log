@@ -50,8 +50,10 @@ function cleanTitles(html) {
   });
 }
 
-export function buildRoll20Document(fragment, cssText, { dark = false } = {}) {
+// sheetCss: 캐릭터 시트 CSS(굴림 템플릿 모양). 기본 CSS 뒤에 붙여서 시트 쪽이 우선.
+export function buildRoll20Document(fragment, cssText, { dark = false, sheetCss = '' } = {}) {
+  const css = `${cssText}\n${sheetCss || ''}`.replace(/<\/style/gi, '<\\/style');
   return '<!DOCTYPE html>\n<html lang="ko"><head><meta charset="UTF-8">'
     + '<meta name="viewport" content="width=device-width, initial-scale=1.0">'
-    + `<style>\n${cssText}\n</style></head><body${dark ? ' class="dark"' : ''}>\n${cleanTitles(fragment)}\n</body></html>`;
+    + `<style>\n${css}\n</style></head><body${dark ? ' class="dark"' : ''}>\n${cleanTitles(fragment)}\n</body></html>`;
 }
