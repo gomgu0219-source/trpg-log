@@ -158,6 +158,30 @@ html[data-theme="dark"] { background: #14263f; }
 .rte:focus { border-color: var(--mint); }
 [data-theme="dark"] .rte { background: #162b47; }
 
+/* 글 화면: 관리자 수정·삭제 */
+.post-actions { display: flex; gap: 6px; margin-top: 6px; }
+.post-actions .btn { padding: 5px 14px; font-size: 13px; }
+
+/* 장식용 곰구 (왼쪽 위, 스크롤하면 같이 올라감) */
+.gomgu {
+  position: absolute; top: 12px; left: 14px; z-index: 5;
+  width: 46px; height: 46px; padding: 0; border: 0; background: none; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.gomgu img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
+.gomgu.boing { animation: gomgu-boing 0.9s ease-out; }
+@keyframes gomgu-boing {
+  0% { transform: translateY(0) scale(1, 1); }
+  12% { transform: translateY(0) scale(1.15, 0.85); }
+  30% { transform: translateY(-26px) scale(0.92, 1.08); }
+  45% { transform: translateY(0) scale(1.12, 0.88); }
+  60% { transform: translateY(-14px) scale(0.96, 1.04); }
+  75% { transform: translateY(0) scale(1.06, 0.94); }
+  88% { transform: translateY(-5px); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+@media (prefers-reduced-motion: reduce) { .gomgu.boing { animation-duration: 0.3s; } }
+
 /* 비밀번호 보기 */
 .pw-field { display: flex; gap: 8px; align-items: center; }
 .pw-field input { flex: 1; }
