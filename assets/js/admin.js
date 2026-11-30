@@ -4,7 +4,7 @@ import { GitHubClient } from './github.js';
 import { encryptText, bytesToBase64 } from './crypto.js';
 import { embedImages, fetchAsDataUri } from './roll20.js';
 import { ccfoliaTabName } from './ccfolia.js';
-import { sortPosts, listCategories, newPostId, logPath } from './posts.js';
+import { sortPosts, listCategories, listSystems, newPostId, logPath } from './posts.js';
 
 applySiteChrome();
 
@@ -50,6 +50,7 @@ async function refresh() {
       </span>
     </li>`).join('') : '<li>아직 글이 없습니다.</li>';
   $('cat-list').innerHTML = listCategories(posts).map((c) => `<option value="${esc(c)}">`).join('');
+  $('sys-list').innerHTML = listSystems(posts).map((c) => `<option value="${esc(c)}">`).join('');
 }
 
 function platform() {
@@ -77,6 +78,10 @@ function openEditor(post) {
   $('f-title').value = post ? post.title : '';
   $('f-category').value = post ? post.category : '';
   $('f-date').value = post ? post.date : today();
+  $('f-date-end').value = post ? (post.dateEnd || '') : '';
+  $('f-subtitle').value = post ? (post.subtitle || '') : '';
+  $('f-system').value = post ? (post.system || '') : '';
+  $('f-members').value = post ? (post.members || '') : '';
   document.querySelector(`input[name="platform"][value="${post ? post.platform : 'ccfolia'}"]`).checked = true;
   $('thumb-clear-wrap').style.display = post && post.thumb ? 'inline' : 'none';
   $('pw-hint').textContent = post
@@ -135,6 +140,10 @@ async function save(e) {
     post.title = $('f-title').value.trim();
     post.category = $('f-category').value.trim();
     post.date = $('f-date').value;
+    post.dateEnd = $('f-date-end').value;
+    post.subtitle = $('f-subtitle').value.trim();
+    post.system = $('f-system').value.trim();
+    post.members = $('f-members').value.trim();
 
     if (logs) {
       const password = $('f-password').value;

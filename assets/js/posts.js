@@ -6,13 +6,26 @@ export function sortPosts(posts) {
     (b.date || '').localeCompare(a.date || '') || b.id.localeCompare(a.id));
 }
 
-export function filterPosts(posts, { query = '', category = '' } = {}) {
+export function filterPosts(posts, { query = '', category = '', system = '' } = {}) {
   const q = query.trim().toLowerCase();
   return posts.filter((p) => {
     if (category && p.category !== category) return false;
+    if (system && p.system !== system) return false;
     if (!q) return true;
-    return p.title.toLowerCase().includes(q) || (p.category || '').toLowerCase().includes(q);
+    return [p.title, p.category, p.subtitle, p.members]
+      .some((v) => (v || '').toLowerCase().includes(q));
   });
+}
+
+export function dateRange(p) {
+  const fmt = (d) => (d || '').replace(/-/g, '.');
+  if (!p.date) return '';
+  return p.dateEnd && p.dateEnd !== p.date ? `${fmt(p.date)} ~ ${fmt(p.dateEnd)}` : fmt(p.date);
+}
+
+export function listSystems(posts) {
+  return [...new Set(posts.map((p) => p.system).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, 'ko'));
 }
 
 export function paginate(list, page, perPage) {

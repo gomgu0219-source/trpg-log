@@ -2,6 +2,7 @@ import { applySiteChrome, loadPublicPosts, esc } from './common.js';
 import { decryptText, WrongPasswordError } from './crypto.js';
 import { buildRoll20Document } from './roll20.js';
 import { mountLogFrame } from './viewer.js';
+import { dateRange } from './posts.js';
 
 applySiteChrome();
 
@@ -57,7 +58,20 @@ async function main() {
   }
   document.title = post.title;
   $('title').textContent = (post.locked ? '🔒 ' : '') + post.title;
-  $('meta').textContent = ` — ${post.date} · ${post.category || ''}`;
+  $('subtitle').textContent = post.subtitle || '';
+  if (post.system) {
+    $('system').hidden = false;
+    $('system').textContent = post.system;
+  }
+  if (post.thumb) {
+    $('banner').hidden = false;
+    $('banner').innerHTML = `<img src="${esc(post.thumb)}" alt="">`;
+  }
+  $('meta').innerHTML = [
+    `<span class="date">${esc(dateRange(post))}</span>`,
+    post.members ? `<span>${esc(post.members)}</span>` : '',
+    post.category ? `<span>${esc(post.category)}</span>` : '',
+  ].join('');
 
   if (!post.locked) {
     showLogs(post, await loadAll(post));
