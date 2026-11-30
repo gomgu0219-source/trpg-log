@@ -61,11 +61,13 @@
           <label for="f-system">룰 (선택)</label>
           <input type="text" id="f-system" list="sys-list">
           <datalist id="sys-list"></datalist>
+          <div class="pick" id="sys-pick"></div>
         </div>
         <div class="form-row">
           <label for="f-category">분류 (선택)</label>
           <input type="text" id="f-category" list="cat-list">
           <datalist id="cat-list"></datalist>
+          <div class="pick" id="cat-pick"></div>
         </div>
         <div class="form-row">
           <label for="f-date">시작일</label>
@@ -95,6 +97,9 @@
         <div class="form-row" id="r20-block" hidden>
           <label for="f-roll20">롤20 채팅 HTML 붙여넣기</label>
           <textarea id="f-roll20"></textarea>
+          <label for="f-sheet-css" style="margin-top:12px">시트 CSS (선택)</label>
+          <textarea id="f-sheet-css"></textarea>
+          <div class="hint">캐릭터 시트의 CSS를 붙여넣으면 굴림 템플릿이 시트 모양 그대로 보입니다. 수정할 때 로그를 다시 붙여넣지 않아도 CSS만 바꿀 수 있습니다.</div>
         </div>
         <div class="form-row">
           <label for="f-thumb">썸네일 (선택)</label>
@@ -102,13 +107,33 @@
           <label style="display:none;font-weight:400" id="thumb-clear-wrap"><input type="checkbox" id="f-thumb-clear"> 기존 썸네일 지우기</label>
         </div>
         <div class="form-row full">
-          <label for="f-text">본문 (선택)</label>
-          <textarea id="f-text" class="plain"></textarea>
+          <label for="f-rich">본문 (선택)</label>
+          <div class="rte-bar" id="rte-bar">
+            <button type="button" data-cmd="bold" title="굵게"><b>B</b></button>
+            <button type="button" data-cmd="italic" title="기울임"><i>I</i></button>
+            <button type="button" data-cmd="underline" title="밑줄"><u>U</u></button>
+            <select data-cmd="fontName" aria-label="글꼴"><option value="">글꼴</option><option value="Noto Sans KR">고딕</option><option value="Nanum Myeongjo">명조</option><option value="Gowun Dodum">둥근</option><option value="Nanum Pen Script">손글씨</option><option value="monospace">고정폭</option></select>
+            <select data-cmd="fontSize" aria-label="글씨 크기"><option value="">크기</option><option value="2">작게</option><option value="3">보통</option><option value="5">크게</option><option value="6">아주 크게</option></select>
+            <label class="rte-color" title="글자색">색 <input type="color" data-cmd="foreColor" value="#e05a5a"></label>
+            <button type="button" data-cmd="justifyLeft" title="왼쪽 정렬">왼쪽</button>
+            <button type="button" data-cmd="justifyCenter" title="가운데 정렬">가운데</button>
+            <button type="button" data-cmd="justifyRight" title="오른쪽 정렬">오른쪽</button>
+            <button type="button" data-cmd="removeFormat" title="서식 지우기">서식 지우기</button>
+          </div>
+          <div class="rte" id="f-rich" contenteditable="true" role="textbox" aria-multiline="true"></div>
         </div>
         <div class="form-row">
           <label for="f-images">핸드아웃·이미지 (선택)</label>
           <input type="file" id="f-images" accept="image/*" multiple>
           <div class="img-list" id="img-list"></div>
+        </div>
+        <div class="form-row">
+          <label for="f-bgm-link">BGM (선택)</label>
+          <input type="text" id="f-bgm-link" autocomplete="off">
+          <div class="hint">유튜브 링크나 mp3 등 오디오 주소를 넣거나, 아래에서 오디오 파일을 올려 주세요. 글을 연 사람이 ▶ 를 누르면 반복 재생됩니다.</div>
+          <input type="file" id="f-bgm-file" accept="audio/*">
+          <div class="hint" id="bgm-state"></div>
+          <button class="btn ghost" type="button" id="bgm-clear" hidden>BGM 빼기</button>
         </div>
         <div class="form-row" id="pw-mode-row" hidden>
           <label for="f-pw-mode">비밀번호</label>
@@ -121,7 +146,10 @@
         </div>
         <div class="form-row" id="pw-new-row">
           <label for="f-password" id="pw-new-label">비밀번호 (선택)</label>
-          <input type="password" id="f-password" autocomplete="new-password">
+          <div class="pw-field">
+            <input type="password" id="f-password" autocomplete="new-password">
+            <button class="btn ghost peek" type="button" data-peek="f-password">보기</button>
+          </div>
           <div class="hint" id="pw-hint">입력하면 이 글은 비밀번호를 넣어야 볼 수 있습니다. 비밀번호를 잊어도 관리자는 여기서 풀 수 있습니다.</div>
         </div>
         <button class="btn" type="submit" id="save">저장</button>
