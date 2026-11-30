@@ -25,10 +25,10 @@
   --mint-soft: #2a4d54;
 }
 
-html[data-theme="dark"] { background: #21424A; }
+html[data-theme="dark"] { background: #152a2f; }
 
 [data-theme="dark"] body {
-  background: linear-gradient(165deg, #21424A 0%, #1f3a40 100%) fixed;
+  background: linear-gradient(165deg, #172f35 0%, #122529 100%) fixed;
 }
 
 [data-theme="dark"] .glass { border-color: rgba(255, 255, 255, 0.06); }
