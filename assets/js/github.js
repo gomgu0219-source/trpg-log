@@ -39,6 +39,20 @@ export class GitHubClient {
     return `/repos/${this.owner}/${this.repo}`;
   }
 
+  // 'ok' = 쓰기 가능, 'denied' = 토큰이 틀렸거나 권한 없음, 'offline' = 연결 문제(토큰은 그대로 둠)
+  async checkAccess() {
+    let res;
+    try {
+      res = await this.req('GET', this.base);
+    } catch {
+      return 'offline';
+    }
+    if (res.status === 401 || res.status === 403 || res.status === 404) return 'denied';
+    if (!res.ok) return 'offline';
+    const data = await res.json().catch(() => null);
+    return data && data.permissions && data.permissions.push ? 'ok' : 'denied';
+  }
+
   async verify() {
     try {
       const res = await this.req('GET', this.base);

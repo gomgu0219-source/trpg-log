@@ -21,10 +21,18 @@ function storage(fn) {
   try { return fn(localStorage); } catch { return null; }
 }
 
+class LoginError extends Error {
+  constructor(message, kind) { super(message); this.kind = kind; }
+}
+
 async function login(token) {
   const client = new GitHubClient({ ...CONFIG, token });
-  if (!(await client.verify())) {
-    throw new Error('토큰이 맞지 않거나 저장소 쓰기 권한이 없습니다. config.js의 owner/repo도 확인해 주세요.');
+  const access = await client.checkAccess();
+  if (access === 'denied') {
+    throw new LoginError('토큰이 맞지 않거나 저장소 쓰기 권한이 없습니다.', 'denied');
+  }
+  if (access === 'offline') {
+    throw new LoginError('GitHub에 연결하지 못했습니다. 잠시 뒤 새로고침해 주세요. (로그인 정보는 그대로 남아 있습니다)', 'offline');
   }
   gh = client;
   storage((s) => s.setItem(TOKEN_KEY, token));
@@ -288,5 +296,11 @@ $('admin-list').addEventListener('click', (e) => {
   if (del) remove(del.dataset.del).catch((err) => alert(`삭제 실패: ${err.message}`));
 });
 
+// 저장된 로그인은 로그아웃을 누르거나 토큰이 무효가 될 때만 지움(연결 문제로는 지우지 않음)
 const saved = storage((s) => s.getItem(TOKEN_KEY));
-if (saved) login(saved).catch(() => storage((s) => s.removeItem(TOKEN_KEY)));
+if (saved) {
+  login(saved).catch((err) => {
+    if (err.kind === 'denied') storage((s) => s.removeItem(TOKEN_KEY));
+    $('login-error').textContent = err.message;
+  });
+}
