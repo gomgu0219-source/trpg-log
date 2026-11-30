@@ -148,6 +148,13 @@ async function main() {
   $('date').textContent = dateRange(post);
   $('info').textContent = [post.members, post.category].filter(Boolean).join(' · ');
 
+  // 관리자로 로그인한 브라우저에서만 수정·삭제 버튼 보이기
+  if (store((s) => s.getItem('trpglog.token'))) {
+    $('post-actions').hidden = false;
+    $('post-edit').href = `admin.html?edit=${encodeURIComponent(post.id)}`;
+    $('post-delete').href = `admin.html?delete=${encodeURIComponent(post.id)}`;
+  }
+
   if (!post.locked) {
     await show(post, await readPostContent({ post, getText: fetchText, contentKey: null }));
     return;

@@ -59,6 +59,23 @@ async function login(token) {
   $('manage').hidden = false;
   $('logout').hidden = false;
   await refresh();
+  await handleLinkAction();
+}
+
+// 글 화면의 수정·삭제 버튼으로 들어왔을 때 바로 처리
+async function handleLinkAction() {
+  const params = new URLSearchParams(location.search);
+  const editId = params.get('edit');
+  const delId = params.get('delete');
+  if (!editId && !delId) return;
+  history.replaceState(null, '', location.pathname);
+  if (editId) {
+    const post = posts.find((p) => p.id === editId);
+    if (post) await openEditor(post);
+  } else {
+    const btn = document.querySelector(`[data-del="${CSS.escape(delId)}"]`) || { disabled: false };
+    await remove(delId, btn).catch((err) => alert(`삭제 실패: ${err.message}`));
+  }
 }
 
 async function fetchPosts() {
